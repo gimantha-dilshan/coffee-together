@@ -1,0 +1,65 @@
+.home { --side: clamp(1.25rem, 4vw, 6rem); overflow-x: clip; }
+.ts-specimen { display: grid; padding: var(--side); padding-block-start: 1.5rem; min-block-size: min(96svh, 78vw); gap: clamp(1.4rem, 3vw, 3rem); align-items: center; grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) auto; grid-template-rows: auto auto 1fr; grid-template-areas: "menu menu menu" "title title action" "work work work"; }
+.menu { grid-area: menu; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .5rem 1.5rem; font-weight: 500; }
+.menu a { text-decoration: none; padding-block: .5rem; } .menu a:hover { text-decoration: underline; }
+.menu > [rel="home"] { font-size: clamp(1.375rem, 1rem + 1vw, 2rem); font-weight: 680; }
+.menu > span { display: flex; align-items: center; gap: 1.2rem; } .menu > span:last-child { justify-content: flex-end; }
+.title { grid-area: title; font-size: clamp(1.9rem, 4.3vw, 5rem); line-height: 1.05; }
+.ts-specimen > .action { grid-area: action; justify-self: end; }
+.ts-specimen > .work { grid-area: work; display: grid; gap: .16em; font-size: clamp(1.6rem, 4vw, 5.5rem); line-height: 1.12; align-self: end; }
+.ts-specimen > .work > p { display: flex; align-items: center; gap: .4em; }
+.ts-specimen > .work > :first-child { font-size: 2em; font-weight: 300; letter-spacing: -.02em; display: block; }
+.say-time { font-weight: 680; background: var(--lamp); color: var(--on-lamp); padding: 0 .16em; font-variant-numeric: tabular-nums; }
+.say-face { padding-inline-start: 8vw; font-weight: 500; }
+.say-face svg { height: 1.3em; } .say-face path:first-child { fill: #8cc8ff; } .say-face circle, .say-face path:last-child { fill: #17394d; }
+.say-turn { padding-inline-start: 24vw; font-weight: 700; }
+.say-turn i { width: .82em; height: .82em; border-radius: 50%; background: var(--coral); margin-inline-end: -.22em; } .say-turn i[data-open] { background: none; border: .07em dashed var(--coral); }
+.say-draw { padding-inline-start: 42vw; font-weight: 400; }
+.say-draw svg { height: 1.7em; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.recent { padding: 0 var(--side); display: grid; gap: .8rem; margin-block: 1rem; } .recent h2 { font-size: 1.4rem; }
+.recent li { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; align-items: baseline; padding-block: .3rem; } .recent a { font-weight: 590; font-size: 1.15rem; }
+
+.ts-flow { --gap: clamp(1rem, 1.8vw, 2.25rem); }
+.ts-flow > * { display: grid; padding-inline: var(--side); gap: var(--gap); align-items: center; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.ts-flow > * > * { min-inline-size: 0; }
+.ts-flow > * > .context { grid-area: context; max-inline-size: 45ch; font-size: 1.125rem; }
+.ts-flow .heading { grid-area: heading; font-size: clamp(1.7rem, 3.2vw, 3.6rem); line-height: 1.05; }
+.ts-flow > * > .work { grid-area: work; } .ts-flow > * > .records { grid-area: records; } .ts-flow > * > .action { grid-area: action; }
+.piece-2 { margin-block-start: clamp(4rem, 9vw, 10rem); grid-template-areas: ". heading heading heading heading ." ". context context context . ."; }
+.piece-3 { margin-block-start: clamp(4rem, 8vw, 9rem); grid-template-areas: "work work work work work work" "heading heading heading . action action"; scroll-margin-top: 1rem; }
+.ts-flow > .piece-3 { align-items: start; } .piece-3 > .action { font-size: 1.125rem; }
+.piece-4 { margin-block-start: clamp(4rem, 8vw, 9rem); grid-template-areas: ". records records records records ."; }
+.piece-4 dl { display: grid; gap: 1.9rem; } .piece-4 dl > div { display: grid; grid-template-columns: 2fr 3fr; gap: .2rem 1.5rem; align-items: baseline; }
+.piece-4 dt { font-size: clamp(1.4rem, 2.3vw, 2.3rem); font-weight: 630; line-height: 1.15; } .piece-4 dd { font-size: 1.125rem; }
+.piece-5 { margin-block-start: clamp(4rem, 9vw, 10rem); grid-template-areas: ". work work work work ." ". context context context . ."; }
+.piece-5 h2 { font-size: clamp(1.5rem, 2.3vw, 2.4rem); margin-block-end: .5rem; }
+.piece-6 { margin-block-start: clamp(4rem, 9vw, 10rem); }
+.ts-flow > .piece-6 { grid-template-areas: "heading heading heading work work work" "context context context work work work"; }
+.piece-6 .heading { align-self: end; } .piece-6 .context { align-self: start; }
+.ts-flow > .piece-7 { margin-block-start: clamp(4rem, 9vw, 10rem); padding: 0; grid-template-areas: "work work work work work work"; }
+.private { background: var(--lamp); color: var(--on-lamp); padding: clamp(3rem, 7vw, 7rem) var(--side); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 3rem; font-size: 1.2rem; }
+.private h2 { grid-column: 1 / -1; font-size: clamp(2.1rem, 6vw, 6.5rem); line-height: 1; max-width: 14ch; } .private p { max-width: 42ch; }
+.piece-8 { margin-block: clamp(4rem, 9vw, 9rem); }
+.ts-flow > .piece-8 { grid-template-areas: "heading heading . records records records" ". . . action action action"; align-items: start; }
+.piece-8 > .action { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.join-form { display: grid; grid-template-columns: 1fr auto; gap: .5rem; align-items: end; } .join-form .error { grid-column: 1 / -1; min-height: 1.5em; }
+.scene { display: block; width: 100%; height: auto; }
+.twins { display: grid; grid-template-columns: 3fr 2fr; gap: 1rem clamp(1rem, 3vw, 3rem); align-items: end; } .twins-say { grid-column: 1 / -1; font-size: 1.25rem; font-weight: 590; min-height: 1.5em; }
+.twin > p { color: var(--soft); }
+.twin-bar { display: flex; align-items: center; gap: .9rem; padding-block: .7rem; font-variant-numeric: tabular-nums; } .twin-bar .btn { min-width: 5.2rem; } .twin-bar input { flex: 1; min-width: 0; min-height: 2.75rem; accent-color: var(--lamp); }
+.chat-demo { display: grid; gap: 1.2rem; } .chat-demo ul { display: grid; gap: .6rem; font-size: 1.2rem; }
+.four-demo { display: grid; gap: .9rem; max-width: 34rem; margin-inline-start: auto; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding: 2rem var(--side); color: var(--soft); background: var(--deep); }
+@media (max-width: 760px) {
+  .ts-specimen { grid-template: "menu" "title" "action" "work" / minmax(0, 1fr); min-block-size: auto; gap: 1.6rem; }
+  .menu { grid-template-columns: 1fr auto; } .menu > [rel="home"] { grid-row: 1; } .menu > span:first-child { display: none; }
+  .title { font-size: clamp(1.65rem, 9.2vw, 4rem); } .ts-specimen > .action { justify-self: start; }
+  .ts-specimen > .work { font-size: 7.4vw; gap: .5em; margin-block-start: 1rem; } .ts-specimen > .work > :first-child { font-size: 1.75em; }
+  .say-face { padding-inline-start: 0; } .say-turn { padding-inline-start: 12vw; } .say-draw { padding-inline-start: 4vw; }
+  .ts-flow > :is(.piece-2, .piece-3, .piece-4, .piece-5, .piece-6, .piece-8) { grid-template-columns: minmax(0, 1fr); }
+  .ts-flow > .piece-2 { grid-template-areas: "heading" "context"; } .ts-flow > .piece-3 { grid-template-areas: "work" "heading" "action"; }
+  .ts-flow > .piece-4 { grid-template-areas: "records"; } .piece-4 dl > div { grid-template-columns: 1fr; }
+  .ts-flow > .piece-5 { grid-template-areas: "work" "context"; } .ts-flow > .piece-6 { grid-template-areas: "heading" "work" "context"; }
+  .ts-flow > .piece-8 { grid-template-areas: "heading" "records" "action"; }
+  .twins, .private { grid-template-columns: minmax(0, 1fr); } .four-demo { margin: 0; }
+}
