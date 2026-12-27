@@ -93,7 +93,7 @@ function Face({ room, mesh, peer }: { room: Room; mesh: Mesh; peer: Peer }) {
       {(trouble || blocked) && <span className="r-trouble">{blocked ? "No call" : "Reconnecting"}</span>}
       <span className="face-name">
         {!media?.mic && <Icon name="micOff" />}
-        <span>{self ? `${peer.name} (you)` : peer.name}</span>
+        <span>{self ? `${peer.name} (you)` : peer.name.trim() || "Someone"}</span>
         {!media?.mic && <span className="sr">, mic off</span>}
       </span>
     </li>
@@ -110,7 +110,7 @@ export function MyFace({ room, mesh }: { room: Room; mesh: Mesh }) {
 export default function Faces({ room, mesh, children }: { room: Room; mesh: Mesh; children: ReactNode }) {
   const others = room.peers.filter((p) => p.peerId !== room.me.peerId);
   const silent = useSyncExternalStore(watchHeld, () => held.size > 0, () => false);
-  const cut = others.filter((p) => mesh.blocked(p.peerId)).map((p) => p.name);
+  const cut = others.filter((p) => mesh.blocked(p.peerId)).map((p) => p.name.trim() || "Someone");
   const [hidden, setHidden] = useState("");
   const warn = cut.length > 0 && hidden !== cut.join();
   return (

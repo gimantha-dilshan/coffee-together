@@ -5,8 +5,8 @@ import { now, syncClock } from "@/lib/clock";
 import { randomId } from "@/lib/code";
 import { hasSupabase } from "@/lib/config";
 import { loadIce } from "@/lib/ice";
-import { Mesh } from "@/lib/mesh";
-import { myUid, readRoom, writeName, writeRecent, writeRoom } from "@/lib/me";
+import { Mesh, TOO_MANY } from "@/lib/mesh";
+import { cutName, myUid, readRoom, writeName, writeRecent, writeRoom } from "@/lib/me";
 import { Room, type View } from "@/lib/room";
 import AddVideo from "./AddVideo";
 import Faces, { MyFace, StreamVideo } from "./Faces";
@@ -15,6 +15,7 @@ import Icon, { type IconName } from "./Icon";
 import { Mugs } from "./Logo";
 import Player from "./Player";
 import Cheer from "./room/Cheer";
+import Guard from "./room/Guard";
 import Join from "./room/Join";
 import Pad, { usePad } from "./room/Pad";
 import Scene, { OnTable } from "./room/Scene";
@@ -36,6 +37,7 @@ function mediaError(what: string, error: unknown): string {
 export default function RoomPage({ code, search }: { code: string; search: boolean }) {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
+  const [full, setFull] = useState(false);
   const live = useRef<Session | null>(null);
 
   useEffect(() => {
@@ -52,8 +54,10 @@ export default function RoomPage({ code, search }: { code: string; search: boole
     };
   }, []);
 
-  const join = async (name: string, mic: boolean) => {
+  const join = async (typed: string, mic: boolean) => {
+    const name = cutName(typed);
     setBusy(true);
+    setFull(false);
     writeName(name);
     const [ice] = await Promise.all([
       loadIce(),
@@ -66,14 +70,32 @@ export default function RoomPage({ code, search }: { code: string; search: boole
       save: (data) => writeRoom(code, data),
     });
     const mesh = new Mesh(room, ice, loadIce);
-    room.start();
     const next: Session = { room, mesh, warn: "" };
     live.current = next;
-    if (mic) await mesh.setMic(true).catch((e) => (next.warn = mediaError("Microphone", e)));
+    room.subscribe(() => {
+      if (!room.full || live.current !== next) return;
+      mesh.close();
+      live.current = null;
+      setSession(null);
+      setBusy(false);
+      setFull(true);
+    });
+    room.start();
+    await room.answer(4000);
+    if (live.current !== next) return;
+    if (mic && room.status === "open") await mesh.setMic(true).catch((e) => (next.warn = mediaError("Microphone", e)));
+    else if (mic) {
+      // A slow connection: show the room, and keep the microphone off until we are in.
+      const off = room.subscribe(() => {
+        if (room.status !== "open") return;
+        off();
+        void mesh.setMic(true).catch(() => {});
+      });
+    }
     if (live.current === next) setSession(next);
   };
 
-  return session ? <Live {...session} search={search} /> : <Join code={code} busy={busy} onJoin={join} />;
+  return session ? <Live {...session} search={search} /> : <Join code={code} busy={busy} full={full} onJoin={join} />;
 }
 
 function useRoom(room: Room) {
@@ -100,8 +122,13 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
     return () => clearTimeout(t);
   }, [room, others]);
 
-  const attempt = async (what: string, work: () => Promise<void>) => {
+  const clearNote = () => {
+    mesh.limit = "";
     setNote("");
+    room.changed();
+  };
+  const attempt = async (what: string, work: () => Promise<void>) => {
+    clearNote();
     try {
       await work();
     } catch (error) {
@@ -114,6 +141,7 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
   const view = room.view;
   const tv = room.tv;
   const sharing = !!mesh.screen;
+  const said = mesh.limit || note;
 
   const alone = room.peers.length < 2;
 
@@ -124,10 +152,10 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
       <section className="stage" aria-label="Stage">
         {room.status !== "open" && <p className="bar" role="status">{room.status === "lost" ? "Connection lost. Trying again." : "Connecting to the room."}</p>}
         {!hasSupabase && <p className="bar">Test mode: this room only reaches other tabs in this browser. Add Supabase keys to invite people.</p>}
-        {note && <p className="bar" role="alert">{note} <button className="link" onClick={() => setNote("")}>Dismiss</button></p>}
+        {said && <p className="bar" role="alert">{said} <button className="link" onClick={clearNote}>Dismiss</button></p>}
 
         <div className="stage-body">
-          {view === "games" && <Games room={room} />}
+          {view === "games" && <Guard room={room} game={room.game}><Games room={room} /></Guard>}
           {view === "screen" && <Screens room={room} mesh={mesh} canShare={canShare} onShare={() => attempt("Screen sharing", () => mesh.startScreen())} />}
           <div className="watch" data-empty={!tv.id || undefined}>
             {tv.id && <Player room={room} />}
@@ -149,7 +177,7 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
         </Faces>
         <div className="dock" role="group" aria-label="Your controls">
           <DockButton icon={mesh.micOn ? "mic" : "micOff"} on={mesh.micOn} label={mesh.micOn ? "Mute" : "Unmute"} onClick={() => attempt("Microphone", () => mesh.setMic(!mesh.micOn))} />
-          {canShare && <DockButton icon="screen" on={sharing} label={sharing ? "Stop sharing" : "Share screen"} onClick={() => (sharing ? mesh.stopScreen() : attempt("Screen sharing", () => mesh.startScreen()))} />}
+          {canShare && <DockButton icon="screen" on={sharing} off={!sharing && mesh.crowded} label={sharing ? "Stop sharing" : "Share screen"} onClick={() => (sharing ? mesh.stopScreen() : attempt("Screen sharing", () => mesh.startScreen()))} />}
           <Cheer room={room} />
           <a className="dock-btn leave" href="/"><i><Icon name="leave" /></i><span>Leave</span></a>
         </div>
@@ -175,8 +203,9 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
   );
 }
 
-function DockButton({ icon, label, on, onClick }: { icon: IconName; label: string; on: boolean; onClick: () => void }) {
-  return <button className="dock-btn" data-on={on || undefined} onClick={onClick}><i><Icon name={icon} /></i><span>{label}</span></button>;
+/** `off` looks unavailable but can still be pressed, to hear why. */
+function DockButton({ icon, label, on, off, onClick }: { icon: IconName; label: string; on: boolean; off?: boolean; onClick: () => void }) {
+  return <button className="dock-btn" data-on={on || undefined} aria-disabled={off || undefined} onClick={onClick}><i><Icon name={icon} /></i><span>{label}</span></button>;
 }
 
 function Screens({ room, mesh, canShare, onShare }: { room: Room; mesh: Mesh; canShare: boolean; onShare: () => void }) {
@@ -184,9 +213,11 @@ function Screens({ room, mesh, canShare, onShare }: { room: Room; mesh: Mesh; ca
   if (!shares.length) {
     return (
       <Screen title="No one is sharing a screen">
-        {canShare
-          ? <><button className="btn" onClick={onShare}>Share my screen</button><p className="quiet">To share sound too, choose a browser tab and switch on its audio.</p></>
-          : <p>This browser cannot share a screen. Use a computer for that.</p>}
+        {!canShare
+          ? <p>This browser cannot share a screen. Use a computer for that.</p>
+          : mesh.crowded
+            ? <p>{TOO_MANY}</p>
+            : <><button className="btn" onClick={onShare}>Share my screen</button><p className="quiet">To share sound too, choose a browser tab and switch on its audio.</p></>}
       </Screen>
     );
   }

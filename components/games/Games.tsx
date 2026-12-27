@@ -8,6 +8,7 @@ import {
   type ChessGame, type Four, type Game, type Match, type Pick, type Seat,
 } from "@/lib/games";
 import { PAIR_COUNT } from "@/lib/board-games";
+import { freshWords } from "@/lib/words-game";
 import ChessBoard from "./Chess";
 import FourBoard from "./FourBoard";
 import GameArt from "./GameArt";
@@ -16,12 +17,14 @@ import Dots from "./Dots";
 import Know from "./Know";
 import Memory from "./Memory";
 import Sketch from "./Sketch";
+import Words from "./Words";
 
 const MENU: { kind: Game["kind"]; name: string; about: string }[] = [
   { kind: "match", name: "Same pick", about: "Two options. Choose in secret, then see who thinks alike. Two or more." },
   { kind: "know", name: "Know me", about: "One of you answers in secret, the rest guess. Two or more." },
   { kind: "dare", name: "Truth or dare", about: "Take turns with kind questions and silly dares. Two or more." },
   { kind: "sketch", name: "Sketch and guess", about: "One person draws, the rest type guesses. Two or more." },
+  { kind: "words", name: "Girl, boy, flower, fruit", about: "One letter. Race to write a word for every box. Two or more." },
   { kind: "four", name: "Four in a row", about: "Drop discs and line up four. Two players." },
   { kind: "memory", name: "Memory", about: "Turn two cards and find the pairs. Two players." },
   { kind: "dots", name: "Dots and boxes", about: "Draw lines, close boxes, keep the turn. Two players." },
@@ -43,6 +46,7 @@ function fresh(kind: Game["kind"], room: Room, seats: [Seat, Seat]): Game {
   if (kind === "dots") return { kind, gid, seats, lines: [] };
   if (kind === "know") return freshKnow(gid, me);
   if (kind === "dare") return freshDare(gid, me);
+  if (kind === "words") return freshWords(gid);
   if (kind === "match") return { kind, gid, round: 0, order: shuffled(PAIRS.length), same: 0, done: 0 };
   return { kind, gid, round: 0, phase: "ready", drawer: me, letters: "", word: null, endsAt: 0, solved: [], scores: {} };
 }
@@ -86,6 +90,7 @@ export default function Games({ room }: { room: Room }) {
       {game.kind === "know" && <Know key={game.gid} room={room} game={game} />}
       {game.kind === "dare" && <Dare key={game.gid} room={room} game={game} />}
       {game.kind === "sketch" && <Sketch room={room} game={game} />}
+      {game.kind === "words" && <Words room={room} game={game} />}
     </div>
   );
 }

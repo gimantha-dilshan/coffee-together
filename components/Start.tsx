@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 import { newRoomCode, readRoomCode } from "@/lib/code";
-import { forgetRoom, readRecent, type Recent } from "@/lib/me";
+import { cleanRecent, forgetRoom, readRecent, type Recent } from "@/lib/me";
 
 export function StartButton() {
   const router = useRouter();
@@ -56,7 +56,7 @@ function load() {
   show(mine);
   fetch("/api/rooms").then((r) => r.json()).then((d: { rooms?: Recent[] }) => {
     if (now !== round || !d.rooms?.length) return;
-    const all = new Map([...d.rooms, ...mine].map((r) => [r.code, r]));
+    const all = new Map([...cleanRecent(d.rooms), ...mine].map((r) => [r.code, r]));
     show([...all.values()].sort((a, b) => b.at - a.at));
   }).catch(() => {});
 }

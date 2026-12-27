@@ -109,6 +109,7 @@ export default function Player({ room }: { room: Room }) {
       if (state === PLAYING) {
         idleSince = 0;
         setStuck(false);
+        setProblem(null); // YouTube got over it
         if (!tv.playing) return publish({ playing: true, pos: cur }, settled ? playAct(tv.pos, cur, tv.rate) : undefined);
         if (jumped(cur, tv.rate)) return publish({ pos: cur }, seekAct(last!.cur, cur, want));
         const drift = Math.abs(cur - want);

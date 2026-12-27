@@ -13,7 +13,7 @@ export default function Body() {
 
       <section className="b-room" id="room" aria-labelledby="b-room">
         <h2 id="b-room">The film goes on the wall. You sit at the table.</h2>
-        <p>Play a YouTube video, with a list of what comes next, or share your screen. Talk by voice while it plays. A phone can watch a shared screen, but it can&rsquo;t share one.</p>
+        <p>Play a YouTube video, with a list of what comes next, or share your screen when there are two of you. Talk by voice while it plays. A phone can watch a shared screen, but it can&rsquo;t share one.</p>
         <BodyRoom />
       </section>
 
@@ -50,7 +50,7 @@ export default function Body() {
         <h2 id="b-seat">Send one link. They type a name and they&rsquo;re in.</h2>
         <div className="b-seat-say">
           <p>Nobody needs an account, and there is nothing to install. The room keeps its link, so you can meet there again tomorrow. Signing in only keeps your list of rooms.</p>
-          <p>A room works best with up to six people.</p>
+          <p>A room holds up to six people.</p>
         </div>
         <BodySeat />
       </section>

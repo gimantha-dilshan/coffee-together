@@ -1,3 +1,4 @@
+import { fromHere, no, tooMany } from "@/lib/guard";
 import { readRelay, STUN, type IceServer } from "@/lib/ice";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,9 @@ async function cloudflare(): Promise<IceServer[]> {
 }
 
 /** Servers that help two browsers find each other, and relays for when they cannot. */
-export async function GET() {
+export async function GET(request: Request) {
+  if (!fromHere(request)) return no(403, "Not from this site");
+  if (tooMany(request, "ice", 60)) return no(429, "Too many requests"); // the browser goes on without a relay
   const { TURN_URLS, TURN_USERNAME, TURN_PASSWORD } = process.env;
   const relay = readRelay(TURN_URLS, TURN_USERNAME, TURN_PASSWORD);
   if (!relay && (TURN_URLS || TURN_USERNAME || TURN_PASSWORD)) {

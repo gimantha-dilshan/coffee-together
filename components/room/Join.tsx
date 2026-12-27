@@ -1,12 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { MAX_PEOPLE } from "@/lib/limits";
 import { readName } from "@/lib/me";
 import { AccountName } from "../Account";
 import Cup from "../Cup";
 import Logo from "../Logo";
 
-export default function Join({ code, busy, onJoin }: { code: string; busy: boolean; onJoin: (name: string, mic: boolean) => void }) {
+const MOST = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"][MAX_PEOPLE - 1] ?? MAX_PEOPLE;
+
+export default function Join({ code, busy, full, onJoin }: { code: string; busy: boolean; full: boolean; onJoin: (name: string, mic: boolean) => void }) {
   const [name, setName] = useState("");
   const [mic, setMic] = useState(false);
   useEffect(() => setName(readName()), []);
@@ -30,7 +33,8 @@ export default function Join({ code, busy, onJoin }: { code: string; busy: boole
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} required autoComplete="nickname" autoFocus />
           </label>
           <label className="check"><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /> Turn on my microphone</label>
-          <button className="btn" disabled={busy}>{busy ? "Joining" : "Join room"}</button>
+          {full && <p className="r-full" role="alert"><b>This room is full</b> {MOST} people is the most. Try again when someone leaves.</p>}
+          <button className="btn" disabled={busy}>{busy ? "Joining" : full ? "Try again" : "Join room"}</button>
         </form>
       </div>
     </main>

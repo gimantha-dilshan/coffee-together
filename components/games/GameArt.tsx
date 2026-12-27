@@ -34,6 +34,17 @@ const ART: Record<Game["kind"], React.ReactNode> = {
       <path d="m56 42 4-12 9 9z" fill="#4a2617" />
     </>
   ),
+  words: (
+    <>
+      <path d="M10 10h62v76H10z" fill="#fbf6ea" />
+      <path d="M18 18h28v28H18z" fill="#ffc93c" />
+      <path d="m24 41 8-19 8 19M27 35h10" fill="none" stroke="#4a2617" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 58h22M20 72h32" fill="none" stroke="#4a2617" strokeWidth="4.5" strokeLinecap="round" />
+      <path d="M70 60c1 10 0 18-4 28" fill="none" stroke="#5f9a4a" strokeWidth="5" strokeLinecap="round" />
+      {[0, 72, 144, 216, 288].map((a) => <circle key={a} cx="70" cy="33" r="9" fill="#ff8f70" transform={`rotate(${a} 70 45)`} />)}
+      <circle cx="70" cy="45" r="7" fill="#a3391a" />
+    </>
+  ),
   four: (
     <>
       <path d="M8 14h80v68H8z" fill="#c98350" />

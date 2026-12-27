@@ -12,6 +12,7 @@ create index if not exists saved_rooms_recent
 
 -- No policies on purpose: only the server (secret key) reads or writes.
 alter table public.saved_rooms enable row level security;
+revoke all on public.saved_rooms from public, anon, authenticated;
 grant select, insert, update, delete on public.saved_rooms to service_role;
 
 -- Each person keeps their newest 20 rooms, the same number the app asks for.
@@ -28,6 +29,8 @@ begin
   where r.user_id = new.user_id and r.code = extra.code;
   return null;
 end $$;
+
+revoke all on function public.trim_saved_rooms() from public, anon, authenticated;
 
 create or replace trigger saved_rooms_trim
   after insert on public.saved_rooms

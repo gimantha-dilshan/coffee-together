@@ -7,3 +7,7 @@ next-env.d.ts
 .vercel
 .taste-skill
 .clerk
+*.pem
+*.log
+.DS_Store
+.claude/settings.local.json

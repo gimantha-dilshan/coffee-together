@@ -1,5 +1,6 @@
 import { STUN, type IceServer } from "./ice.ts";
 import { randomId } from "./code.ts";
+import { headCount, MAX_SHARE } from "./limits.ts";
 import { choppy, orderCodecs, tooMuchWork, wantStereo, type Work } from "./share.ts";
 import type { Room, View } from "./room.ts";
 
@@ -29,6 +30,13 @@ type Health = { tries: number; trouble: boolean; timer?: ReturnType<typeof setTi
 
 /** How long a link may take before we try another way. */
 const PATIENCE = 12_000;
+/** Six people, and room for tabs they left a moment ago. */
+const MAX_LINKS = 15;
+/** Early signals we keep, per person and for how many people. */
+const EARLY = { each: 40, people: 10 };
+
+export const TOO_MANY = "Screen sharing works with two people in the room.";
+export const CUT_SHORT = "Sharing stopped. It works only with two people in the room.";
 
 /**
  * Voice and screens go straight from browser to browser. Each
@@ -38,6 +46,8 @@ const PATIENCE = 12_000;
 export class Mesh {
   voice: MediaStream;
   screen: MediaStream | null = null;
+  /** Why sharing was refused or cut short. Goes away once there is room for it again. */
+  limit = "";
   /** Where the room goes when the sharing ends. */
   private before: View = "watch";
   private room: Room;
@@ -46,6 +56,8 @@ export class Mesh {
   private links = new Map<string, Link>();
   private health = new Map<string, Health>();
   private seen = new Set<string>();
+  /** Signals from people who are not at the table yet, or never will be. */
+  private early = new Map<string, Signal[]>();
   private off: (() => void)[] = [];
   private closed = false;
   /** This computer is too slow for AV1. */
@@ -109,13 +121,25 @@ export class Mesh {
     this.publish();
   }
 
+  /** Too many people here for a shared screen. */
+  get crowded() {
+    return headCount(this.room.peers) > MAX_SHARE;
+  }
+
   async startScreen() {
+    this.limit = this.crowded ? TOO_MANY : "";
+    if (this.limit) return this.room.changed();
     const stream = await navigator.mediaDevices.getDisplayMedia({
       // 720p at film speed: clear enough, and light enough for slow connections.
       video: { width: { max: 1280 }, height: { max: 720 }, frameRate: { ideal: 24, max: 24 } },
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
-    if (this.closed || this.screen) return stream.getTracks().forEach((t) => t.stop());
+    // Someone may have come in while the picker was open.
+    if (!this.closed && this.crowded) this.limit = TOO_MANY;
+    if (this.closed || this.screen || this.crowded) {
+      stream.getTracks().forEach((t) => t.stop());
+      return this.room.changed();
+    }
     const [video] = stream.getVideoTracks();
     // Clean edges and text. Films come out as good or better this way too.
     video.contentHint = "detail";
@@ -137,7 +161,8 @@ export class Mesh {
     clearInterval(this.strain);
     for (const track of stream.getTracks()) this.remove(stream, track);
     this.publish();
-    const others = this.room.peers.some((p) => p.peerId !== this.room.me.peerId && this.room.media(p.peerId)?.screen);
+    // When the room got too full, any other share is stopping too.
+    const others = !this.crowded && this.room.peers.some((p) => p.peerId !== this.room.me.peerId && this.room.media(p.peerId)?.screen);
     if (!others && this.room.view === "screen") this.room.set("view", this.before);
   }
 
@@ -178,14 +203,27 @@ export class Mesh {
 
   private matchPeers() {
     if (this.closed || !this.room.peers.length) return;
+    if (!this.crowded) this.limit = "";
+    else if (this.screen) {
+      this.limit = CUT_SHORT;
+      this.stopScreen();
+    }
     const here = new Set<string>();
-    for (const { peerId } of this.room.peers) {
-      if (peerId === this.room.me.peerId) continue;
+    for (const peerId of this.present()) {
       here.add(peerId);
       this.seen.add(peerId);
       this.link(peerId);
     }
     for (const id of [...this.links.keys()]) if (this.seen.has(id) && !here.has(id)) this.forget(id);
+    for (const [id, signals] of this.early) {
+      if (!here.has(id)) continue;
+      this.early.delete(id);
+      signals.forEach((s) => this.receive(s));
+    }
+  }
+
+  private present() {
+    return this.room.peers.map((p) => p.peerId).filter((id) => id !== this.room.me.peerId).slice(0, MAX_LINKS);
   }
 
   private forget(id: string) {
@@ -326,6 +364,8 @@ export class Mesh {
 
   private receive(s: Signal) {
     if (this.closed || s?.to !== this.room.me.peerId || typeof s.from !== "string" || typeof s.end !== "string") return;
+    // Nobody gets a voice or a screen without showing up at the table first.
+    if (!this.present().includes(s.from)) return this.keep(s);
     let link = this.link(s.from);
     if (s.re && s.re !== link.end) return; // meant for a connection we have since replaced
     if (link.theirs && link.theirs !== s.end) {
@@ -337,6 +377,13 @@ export class Mesh {
     if (!this.healthOf(s.from).timer && !this.settled(link)) this.watch(s.from, PATIENCE);
     // One at a time, so a route never overtakes the description it belongs to.
     link.queue = link.queue.then(() => this.take(link, s));
+  }
+
+  private keep(s: Signal) {
+    if (s.from.length > 40) return;
+    const list = this.early.get(s.from) ?? [];
+    if (!this.early.has(s.from) && this.early.size >= EARLY.people) this.early.delete(this.early.keys().next().value!);
+    this.early.set(s.from, [...list, s].slice(-EARLY.each));
   }
 
   private async take(link: Link, s: Signal) {

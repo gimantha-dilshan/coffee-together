@@ -2,6 +2,7 @@ import type { ChessEnd, ChessTime } from "./chess-clock.ts";
 
 import type { Dots, Memory } from "./board-games.ts";
 import type { Dare, Know } from "./talk-games.ts";
+import type { Words } from "./words-game.ts";
 
 export type Seat = { uid: string; name: string } | null;
 
@@ -30,7 +31,7 @@ export type Sketch = {
   solved: string[];
   scores: Record<string, { name: string; points: number }>;
 };
-export type Game = Know | Dare | Memory | Dots | Four | ChessGame | Match | Sketch;
+export type Game = Know | Dare | Memory | Dots | Four | ChessGame | Match | Sketch | Words;
 export type Pick = { gid: string; round: number; choice: 0 | 1 };
 
 // Four in a row. `cells` is 42 characters, row by row from the top:
