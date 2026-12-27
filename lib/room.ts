@@ -413,7 +413,8 @@ export class Room {
         }
         if (Array.isArray(p.chat)) this.mergeChat(p.chat);
         if (Array.isArray(p.ink) && !this.ink.length) p.ink.forEach((s: Stroke) => this.mergeInk(s));
-        if (!this.synced) this.finishSync();
+        if (this.synced) this.pickHue(); // a late answer: we may have picked a colour that was taken
+        else this.finishSync();
         break;
       }
       case "set": {

@@ -105,3 +105,13 @@ test("a floating reaction carries a valid name", async () => {
   assert.ok(sent.some((x) => x.startsWith("cheer") && x.includes('"name":"Me"')));
   room.stop();
 });
+
+test("a late answer still leaves everyone with their own colour", async () => {
+  const { room, on, settle } = await seat([person("Ann", 50)]);
+  await settle(); // nobody answered, so we took the first colour
+  assert.equal(room.hue("u-Me"), 0);
+  // "u-Ann" sorts before "u-Me", so we are the one who moves.
+  on.event("state", { to: "Me", slices: [["hue:u-Ann", { rev: 1, by: "Ann", v: 0 }]], chat: [], ink: [] });
+  assert.notEqual(room.hue("u-Me"), room.hue("u-Ann"));
+  room.stop();
+});

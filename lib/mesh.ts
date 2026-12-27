@@ -1,5 +1,6 @@
 import { STUN, type IceServer } from "./ice.ts";
 import { randomId } from "./code.ts";
+import { choppy, orderCodecs, tooMuchWork, wantStereo, type Work } from "./share.ts";
 import type { Room } from "./room.ts";
 
 type Signal = {
@@ -45,6 +46,11 @@ export class Mesh {
   private seen = new Set<string>();
   private off: (() => void)[] = [];
   private closed = false;
+  /** This computer is too slow for AV1. */
+  private slow = false;
+  /** This share moves too much for the connection as it is now. */
+  private rush = false;
+  private strain?: ReturnType<typeof setInterval>;
 
   constructor(room: Room, ice: IceServer[], loadIce: () => Promise<IceServer[]>) {
     this.room = room;
@@ -57,6 +63,7 @@ export class Mesh {
 
   close() {
     this.closed = true;
+    clearInterval(this.strain);
     this.off.forEach((fn) => fn());
     for (const id of [...this.links.keys()]) this.forget(id);
     for (const t of [...this.voice.getTracks(), ...(this.screen?.getTracks() ?? [])]) t.stop();
@@ -108,11 +115,13 @@ export class Mesh {
     });
     if (this.closed || this.screen) return stream.getTracks().forEach((t) => t.stop());
     const [video] = stream.getVideoTracks();
-    // The other hint, "detail", lets frames drop. tune() keeps the picture sharp.
-    video.contentHint = "motion";
+    // Clean edges and text. Films come out as good or better this way too.
+    video.contentHint = "detail";
+    this.rush = false;
     video.onended = () => this.stopScreen();
     this.screen = stream;
     for (const track of stream.getTracks()) this.addToLinks(stream, track);
+    this.watchStrain();
     if (this.room.tv.playing) this.room.setTv({ playing: false });
     this.publish();
     this.room.set("view", "screen");
@@ -122,6 +131,7 @@ export class Mesh {
     const stream = this.screen;
     if (!stream) return;
     this.screen = null;
+    clearInterval(this.strain);
     for (const track of stream.getTracks()) this.remove(stream, track);
     this.publish();
     const others = this.room.peers.some((p) => p.peerId !== this.room.me.peerId && this.room.media(p.peerId)?.screen);
@@ -144,15 +154,13 @@ export class Mesh {
   private addToLinks(stream: MediaStream, track: MediaStreamTrack) {
     for (const { pc } of this.links.values()) this.send(pc, track, stream);
   }
-  /** H264 takes about half the work of the browser's first choice, VP8. */
   private send(pc: RTCPeerConnection, track: MediaStreamTrack, stream: MediaStream) {
     const sender = pc.addTrack(track, stream);
     if (track.kind !== "video") return;
     try {
       const codecs = RTCRtpReceiver.getCapabilities("video")?.codecs ?? [];
-      const isH264 = (c: { mimeType: string }) => c.mimeType.toLowerCase() === "video/h264";
       const line = pc.getTransceivers().find((t) => t.sender === sender);
-      if (codecs.some(isH264)) line?.setCodecPreferences([...codecs.filter(isH264), ...codecs.filter((c) => !isH264(c))]);
+      if (codecs.length) line?.setCodecPreferences(orderCodecs(codecs));
     } catch {} // The browser's own choice works too.
   }
   private remove(stream: MediaStream, track: MediaStreamTrack) {
@@ -254,7 +262,10 @@ export class Mesh {
       if (!this.healthOf(id).timer) this.watch(id, PATIENCE);
       try {
         link.making = true;
-        await pc.setLocalDescription();
+        const offer = await pc.createOffer();
+        // Their offer came first. The browser asks again once that one is settled.
+        if (pc.signalingState !== "stable") return;
+        await pc.setLocalDescription({ type: "offer", sdp: wantStereo(offer.sdp) });
         this.sendDescription(id, link);
       } catch (error) {
         console.warn("Offer failed", error);
@@ -335,7 +346,8 @@ export class Mesh {
         if (link.ignoring) return;
         await pc.setRemoteDescription(s.description);
         if (s.description.type === "offer") {
-          await pc.setLocalDescription();
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription({ type: "answer", sdp: wantStereo(answer.sdp) });
           this.sendDescription(s.from, link);
         }
       }
@@ -351,6 +363,42 @@ export class Mesh {
     }
   }
 
+  /** Moves to H264 when AV1 is too much for this computer, or drops frames on this connection. */
+  private watchStrain() {
+    clearInterval(this.strain);
+    const seen = new Map<string, Work>();
+    let [bad, drops] = [0, 0];
+    this.strain = setInterval(async () => {
+      const [track] = this.screen?.getVideoTracks() ?? [];
+      let [hard, jerky] = [false, false];
+      for (const { pc } of this.links.values()) {
+        const sender = pc.getSenders().find((s) => s.track && s.track === track);
+        if (!sender) continue;
+        const stats = await sender.getStats().catch(() => null);
+        let source = 0;
+        stats?.forEach((r) => { if (r.type === "media-source") source = r.frames ?? 0; });
+        stats?.forEach((r) => {
+          if (r.type !== "outbound-rtp") return;
+          const work: Work = { frames: r.framesEncoded ?? 0, seconds: r.totalEncodeTime ?? 0, source, limit: r.qualityLimitationReason };
+          const key = String(r.ssrc);
+          if (tooMuchWork(seen.get(key), work)) hard = true;
+          if (choppy(seen.get(key), work)) jerky = true;
+          seen.set(key, work);
+        });
+      }
+      bad = hard ? bad + 1 : 0;
+      drops = jerky ? drops + 1 : 0;
+      if (!track || this.screen?.getVideoTracks()[0] !== track || (bad < 2 && drops < 2)) return;
+      if (bad >= 2) this.slow = true;
+      if (drops >= 2) {
+        this.rush = true;
+        track.contentHint = "motion";
+      }
+      clearInterval(this.strain);
+      this.tune();
+    }, 3000);
+  }
+
   /** Each extra viewer costs another upload, so share the budget. */
   private tune() {
     const viewers = Math.max(1, this.links.size);
@@ -359,12 +407,23 @@ export class Mesh {
     const keep = "maintain-resolution";
     for (const { pc } of this.links.values()) {
       for (const sender of pc.getSenders()) {
-        if (sender.track?.kind !== "video") continue;
+        if (!sender.track) continue;
         const params = sender.getParameters();
-        if (!params.encodings?.length) continue;
-        if (params.encodings[0].maxBitrate === rate && params.degradationPreference === keep) continue;
-        params.encodings[0].maxBitrate = rate;
-        params.degradationPreference = keep;
+        const way: (RTCRtpEncodingParameters & { codec?: RTCRtpCodec }) | undefined = params.encodings?.[0];
+        if (!way) continue;
+        if (sender.track.kind === "audio") {
+          // A film's sound needs more than a voice does.
+          const sound = this.voice.getTracks().includes(sender.track) ? 32_000 : 96_000;
+          if (way.maxBitrate === sound) continue;
+          way.maxBitrate = sound;
+        } else {
+          const h264 = this.slow || this.rush || viewers > 2 ? params.codecs.find((c) => c.mimeType.toLowerCase() === "video/h264") : undefined;
+          if (way.maxBitrate === rate && params.degradationPreference === keep && way.codec?.mimeType === h264?.mimeType) continue;
+          way.maxBitrate = rate;
+          params.degradationPreference = keep;
+          if (h264) way.codec = { mimeType: h264.mimeType, clockRate: h264.clockRate, sdpFmtpLine: h264.sdpFmtpLine };
+          else delete way.codec;
+        }
         sender.setParameters(params).catch(() => {});
       }
     }

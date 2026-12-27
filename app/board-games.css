@@ -1,0 +1,30 @@
+/* Memory and Dots and boxes. Both sit in .r-board, which knows its own size. */
+.bg-act { display: grid; gap: .8rem; justify-items: start; overflow-wrap: anywhere; } .bg-act p { padding-inline: .6rem; color: var(--text-soft); }
+
+.r-board > .mem { --w: min(100cqw, 124cqh); width: var(--w); display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--w) * .018); padding: calc(var(--w) * .018); background: var(--table); }
+.mem-card { min-width: 0; aspect-ratio: 1; display: grid; place-items: center; background: var(--coffee); }
+.mem-card svg { display: block; width: 72%; height: 72%; fill: none; } .mem-card:not([data-up]) svg { stroke: var(--table); stroke-width: 3; }
+.mem-card[data-up] { background: var(--paper); } .mem-card[data-up] svg { animation: mem-turn .2s ease-out; }
+.mem-card[data-who="0"] { box-shadow: inset 0 0 0 .3rem var(--lamp), inset 0 0 0 .4rem var(--coffee); }
+.mem-card[data-who="1"] { box-shadow: inset 0 0 0 .3rem var(--coral), inset 0 0 0 .4rem #a93c1f; }
+.mem-card[aria-disabled="false"]:hover { background: #6b3a24; } .mem-card[aria-disabled="true"] { cursor: default; }
+.mem-card:focus-visible { outline: 3px solid var(--ink); outline-offset: 0; }
+@keyframes mem-turn { from { transform: scaleX(0); } }
+
+/* The board is six units wide: five boxes and half a unit around them. */
+.r-board > .dots { --u: calc(100% / 6); position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; background: var(--paper); container-type: inline-size; }
+.dots[data-turn="0"] { --next: #d79a00; } .dots[data-turn="1"] { --next: #d9583a; }
+.dots-box { position: absolute; left: calc((var(--x) + .5) * var(--u)); top: calc((var(--y) + .5) * var(--u)); width: var(--u); height: var(--u); display: grid; place-content: center; color: var(--ink); font-size: 6cqi; font-weight: 630; line-height: 1; animation: dots-fill .2s ease-out; }
+.dots-box[data-who="0"] { background: var(--lamp); } .dots-box[data-who="1"] { background: var(--coral); }
+@keyframes dots-fill { from { opacity: 0; } }
+/* Each line can be pressed in a diamond that reaches the middle of the boxes beside it. The diamonds fill the board without overlap. */
+.dots-line { position: absolute; left: calc((var(--x) + .5) * var(--u)); top: calc(var(--y) * var(--u)); width: var(--u); height: var(--u); display: grid; place-items: center; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.dots-line[data-down] { left: calc(var(--x) * var(--u)); top: calc((var(--y) + .5) * var(--u)); }
+.dots-line i { width: 100%; height: 1cqi; background: var(--paper-line); } .dots-line[data-down] i { width: 1cqi; height: 100%; }
+.dots-line[data-drawn] i { height: 1.7cqi; background: var(--coffee); } .dots-line[data-drawn][data-down] i { width: 1.7cqi; height: 100%; }
+.dots-line[data-last] i { height: 2.8cqi; background: #a3391a; } .dots-line[data-last][data-down] i { width: 2.8cqi; height: 100%; }
+.dots-line[aria-disabled="true"] { cursor: default; }
+@media (hover: hover) { .dots-line[aria-disabled="false"]:hover i { background: var(--next); height: 2.2cqi; } .dots-line[aria-disabled="false"][data-down]:hover i { width: 2.2cqi; height: 100%; } }
+/* The diamond would cut an outline off, so focus shows as a filled diamond. */
+.dots .dots-line:focus-visible { outline: none; background: color-mix(in srgb, #17394d 45%, transparent); }
+.dots-dot { position: absolute; left: calc((var(--x) + .5) * var(--u)); top: calc((var(--y) + .5) * var(--u)); width: 3.4cqi; height: 3.4cqi; translate: -50% -50%; border-radius: 50%; background: var(--coffee); pointer-events: none; }

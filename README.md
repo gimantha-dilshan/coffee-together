@@ -1,8 +1,8 @@
 # Coffee Together
 
 A shared room for couples and friends: YouTube in sync, screen share, voice,
-chat, and four small games (Same pick, Sketch and guess, Four in a
-row, Chess).
+chat, and eight small games (Same pick, Know me, Truth or dare, Sketch and
+guess, Four in a row, Memory, Dots and boxes, Chess).
 
 ## Try it now
 
@@ -59,7 +59,7 @@ password to use the relay, so anyone who opens the app can read them. Use an
 account made only for this app, and change the password if the usage looks wrong.
 
 An hour of voice for two people is well under 0.1 GB through a relay, and a shared
-screen up to about 0.9 GB for each viewer. Calls that connect directly use none.
+screen up to about 1 GB for each viewer. Calls that connect directly use none.
 
 ## How it works
 

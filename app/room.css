@@ -144,14 +144,14 @@
 
 /* Games: words on the left, the board as tall as the wall allows */
 .games-menu { align-self: center; max-width: 68rem; margin-inline: auto; max-height: 100%; overflow: auto; container-type: inline-size; }
-.games-menu h2 { padding-inline: .8rem; font-size: clamp(1.6rem, 3.4vw, 2.9rem); }
-.games-menu ul { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem 1rem; margin-block-start: 1.4rem; }
-.games-menu li button { display: flex; align-items: center; gap: 1.2rem; width: 100%; height: 100%; padding: .8rem; text-align: start; line-height: 1.4; color: var(--text-soft); }
+.games-menu h2 { padding-inline: .8rem; font-size: clamp(1.5rem, 2.6vw, 2.2rem); }
+.games-menu ul { display: grid; grid-template-columns: 1fr 1fr; gap: .2rem 1rem; margin-block-start: .8rem; }
+.games-menu li button { display: flex; align-items: center; gap: 1.1rem; width: 100%; height: 100%; padding: .55rem .8rem; text-align: start; line-height: 1.35; color: var(--text-soft); }
 .games-menu li button:hover { background: var(--wall-2); }
 .games-menu :focus-visible { outline-offset: -2px; }
-.games-menu strong { display: block; color: var(--text); font-size: 1.35rem; font-weight: 630; }
-.r-art { width: clamp(4rem, 13cqi, 8rem); flex: none; }
-@container (max-width: 520px) { .games-menu ul { grid-template-columns: 1fr; gap: 0; margin-block-start: .6rem; } }
+.games-menu strong { display: block; color: var(--text); font-size: 1.25rem; font-weight: 630; }
+.r-art { width: clamp(3.6rem, 8.5cqi, 5.2rem); flex: none; }
+@container (max-width: 520px) { .games-menu ul { grid-template-columns: 1fr; gap: 0; margin-block-start: .4rem; } }
 
 .game { display: grid; grid-template: "head board" auto "seats board" auto "say board" auto "act board" minmax(0, 1fr) "act tools" auto / clamp(8.5rem, 26%, 15rem) minmax(0, 1fr); column-gap: 1.5rem; }
 .game-head { grid-area: head; display: grid; justify-items: start; } .game-head h2 { font-size: clamp(1.3rem, 2vw, 1.8rem); } .game-head .link { color: var(--text-soft); text-align: start; min-height: 2.75rem; }
@@ -163,7 +163,7 @@
 .r-act { grid-area: act; align-self: start; justify-self: start; margin-block-start: .8rem; min-width: 0; }
 .r-board { grid-area: board; min-width: 0; min-height: 0; display: grid; place-items: start center; container-type: size; }
 .sketch > .r-board { place-items: end center; }
-.r-board > .four { width: min(100cqw, 100cqh * 1.15); background: var(--table); } .r-board > .chess { width: min(100cqw, 100cqh); }
+.r-board > .four { width: min(100cqw, 100cqh * 1.15); background: var(--table); }
 .chess { display: grid; grid-template-columns: repeat(8, 1fr); container-type: inline-size; }
 .sq { position: relative; aspect-ratio: 1; background: var(--paper-2); font: 400 9.6cqi/1 "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", sans-serif; display: grid; place-content: center; overflow: hidden; }
 .sq[data-dark] { background: var(--table); } .sq[data-last] { background: #e8cf6b; } .sq[data-on] { background: var(--lamp); }
@@ -239,12 +239,12 @@
   [data-view="games"] .stage { overflow-y: auto; } [data-view="games"] .stage-body { flex: none; padding: 0 .8rem; }
   [data-view="games"] .watch { flex: none; }
   .stage-body > :is(.games-menu, .game) { flex: none; width: 100%; align-self: auto; max-height: none; }
-  .games-menu li button { padding: .4rem .8rem; } .r-art { width: 3.6rem; } .games-menu strong { font-size: 1.15rem; }
+  .games-menu li button { gap: .9rem; padding: .3rem .8rem; font-size: .92rem; line-height: 1.3; } .r-art { width: 2.9rem; } .games-menu strong { font-size: 1.1rem; }
   .game { grid-template: "head" auto "seats" auto "board" auto "tools" auto "say" auto "act" auto / minmax(0, 1fr); justify-items: center; }
   .game > *, .match > *, .sketch > * { max-width: 100%; }
   .game-head { display: flex; justify-content: space-between; align-items: center; width: 100%; }
   .seats { grid-template-columns: 1fr 1fr; width: 100%; margin-block: 0 .4rem; } .seat { padding: .3rem .5rem; font-size: .92rem; line-height: 1.3; } .seat .link { min-height: 1.9rem; }
-  .r-board { width: min(100%, 32rem); container-type: inline-size; } .r-board > :is(.four, .chess), .sketch canvas { width: 100%; }
+  .r-board { width: min(100%, 32rem); container-type: inline-size; } .r-board > .four, .sketch canvas { width: 100%; }
   .game-say { margin-block-start: .5rem; text-align: center; } .game > .r-act, .match > .r-act { justify-self: center; justify-items: center; }
   .match-pair { grid-area: board; width: 100%; height: auto; min-height: 9rem; gap: .9rem; }
   .sketch-word { width: 100%; margin-block: 0 .5rem; } .sketch-time { flex-basis: auto; margin-inline-start: auto; } .sketch-foot { width: 100%; }

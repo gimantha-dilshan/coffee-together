@@ -1,0 +1,33 @@
+/* Chess: the other player sits above the board, you below it, each with a clock and the pieces they took. */
+.ch-set { --bar: 3rem; display: grid; grid-template-columns: minmax(0, 1fr); width: min(100cqw, 100cqh - 2 * var(--bar)); }
+.ch-player { display: grid; grid-template: "disc name time" 1.5rem "disc got time" 1.35rem / auto minmax(0, 1fr) auto; column-gap: .6rem; align-content: center; height: var(--bar); padding-inline-start: .5rem; }
+.ch-player[data-turn] { background: var(--wall-2); }
+.ch-player > .disc { grid-area: disc; align-self: center; }
+.ch-name { grid-area: name; display: flex; align-items: center; gap: .6rem; min-width: 0; white-space: nowrap; }
+.ch-name b { overflow: hidden; text-overflow: ellipsis; font-weight: 590; }
+.ch-name .link { position: relative; flex: none; min-height: 0; font-size: .85rem; color: var(--text-soft); } .ch-name .link::after { content: ""; position: absolute; inset: -.5rem -.4rem; }
+.ch-away { flex: none; font-size: .85rem; color: var(--text-soft); }
+.ch-got { grid-area: got; display: flex; align-items: center; gap: .4rem; min-width: 0; overflow: hidden; font-size: .85rem; line-height: 1; }
+.ch-got i { display: inline-block; font: 400 1.15rem/1 "Segoe UI Symbol", "Noto Sans Symbols 2", "Apple Symbols", sans-serif; margin-inline-end: -.42em; } .ch-got i[data-new] { margin-inline-start: .45em; }
+.ch-got > span { white-space: nowrap; padding-inline-end: .2rem; }
+.ch-got i[data-color="w"] { color: #fff; -webkit-text-stroke: .1rem var(--wall-deep); paint-order: stroke fill; }
+.ch-got i[data-color="b"] { color: #14201c; -webkit-text-stroke: .14rem var(--text-soft); paint-order: stroke fill; }
+.ch-lead { font-weight: 590; color: var(--text-soft); }
+.ch-time { grid-area: time; align-self: center; min-width: 4.9rem; padding: .3rem .6rem; text-align: end; background: var(--wall-deep); color: var(--text-soft); font-size: 1.3rem; font-weight: 630; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.ch-time[data-run] { background: var(--paper); color: var(--ink); }
+.ch-time[data-low] { color: var(--coral); box-shadow: inset 0 0 0 2px var(--coral); } .ch-time[data-low][data-run] { background: var(--coral); color: #2a150c; }
+
+.ch-act { display: grid; gap: .7rem; justify-items: start; } .ch-act p { line-height: 1.35; } .ch-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } [id="ch-times"] { margin-block-end: .4rem; font-weight: 590; }
+.ch-btn { min-height: 2.75rem; padding: .4rem .8rem; font-weight: 590; line-height: 1.2; } .ch-act .ch-btn[aria-pressed="true"] { background: var(--lamp); color: var(--on-lamp); }
+
+/* A low, wide wall: the players sit beside the board, so it keeps the full height. */
+.game[data-kind="chess"] > .r-board { container-name: chess-wall; }
+@container chess-wall (max-height: 25rem) and (min-aspect-ratio: 13 / 10) {
+  .ch-set { width: 100%; height: 100cqh; grid-template: "board far" auto "board near" auto / min(100cqh, 100cqw - 9.8rem) minmax(0, 15rem); align-content: space-between; justify-content: center; column-gap: .8rem; }
+  .ch-set > .chess { grid-area: board; align-self: start; } .ch-set > .ch-player:first-child { grid-area: far; align-self: start; } .ch-set > .ch-player:last-child { grid-area: near; align-self: end; }
+  .ch-player { height: auto; padding: .4rem; grid-template: "disc name" auto "got got" 1.4rem "time time" auto / auto minmax(0, 1fr); } .ch-name { flex-wrap: wrap; row-gap: 0; } .ch-name b { max-width: 100%; } .ch-time { justify-self: start; }
+}
+@media (max-width: 860px) and (orientation: portrait), (max-width: 620px) {
+  .r-board > .ch-set { --bar: 2.85rem; width: 100%; } .ch-player { padding-inline-start: .3rem; }
+  .ch-act { justify-items: center; text-align: center; } .ch-row { justify-content: center; }
+}

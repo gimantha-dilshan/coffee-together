@@ -1,7 +1,22 @@
+import type { ChessEnd, ChessTime } from "./chess-clock.ts";
+
+import type { Dots, Memory } from "./board-games.ts";
+import type { Dare, Know } from "./talk-games.ts";
+
 export type Seat = { uid: string; name: string } | null;
 
 export type Four = { kind: "four"; gid: string; seats: [Seat, Seat]; cells: string; last: number };
-export type ChessGame = { kind: "chess"; gid: string; seats: [Seat, Seat]; moves: string[] };
+export type ChessGame = {
+  kind: "chess";
+  gid: string;
+  seats: [Seat, Seat];
+  moves: string[];
+  /** Not in games that began before there was a clock. Read them with `readClock` and `readEnd`. */
+  time?: ChessTime | null;
+  left?: [number, number];
+  since?: number | null;
+  end?: ChessEnd;
+};
 export type Match = { kind: "match"; gid: string; round: number; order: number[]; same: number; done: number };
 export type Sketch = {
   kind: "sketch";
@@ -15,7 +30,7 @@ export type Sketch = {
   solved: string[];
   scores: Record<string, { name: string; points: number }>;
 };
-export type Game = Four | ChessGame | Match | Sketch;
+export type Game = Know | Dare | Memory | Dots | Four | ChessGame | Match | Sketch;
 export type Pick = { gid: string; round: number; choice: 0 | 1 };
 
 // Four in a row. `cells` is 42 characters, row by row from the top:

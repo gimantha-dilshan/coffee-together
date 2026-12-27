@@ -1,21 +1,31 @@
 "use client";
-import { useMemo, useState } from "react";
-import { Chess, type Square } from "chess.js";
 import type { Room } from "@/lib/room";
+import { newChess } from "@/lib/chess-clock";
 import { randomId } from "@/lib/code";
+import { freshDare, freshKnow } from "@/lib/talk-games";
 import {
   EMPTY_FOUR, fourTurn, fourWin, PAIRS, shuffled,
   type ChessGame, type Four, type Game, type Match, type Pick, type Seat,
 } from "@/lib/games";
+import { PAIR_COUNT } from "@/lib/board-games";
+import ChessBoard from "./Chess";
 import FourBoard from "./FourBoard";
 import GameArt from "./GameArt";
+import Dare from "./Dare";
+import Dots from "./Dots";
+import Know from "./Know";
+import Memory from "./Memory";
 import Sketch from "./Sketch";
 
 const MENU: { kind: Game["kind"]; name: string; about: string }[] = [
   { kind: "match", name: "Same pick", about: "Two options. Choose in secret, then see who thinks alike. Two or more." },
+  { kind: "know", name: "Know me", about: "One of you answers in secret, the rest guess. Two or more." },
+  { kind: "dare", name: "Truth or dare", about: "Take turns with kind questions and silly dares. Two or more." },
   { kind: "sketch", name: "Sketch and guess", about: "One person draws, the rest type guesses. Two or more." },
   { kind: "four", name: "Four in a row", about: "Drop discs and line up four. Two players." },
-  { kind: "chess", name: "Chess", about: "Full rules, no clock. Two players." },
+  { kind: "memory", name: "Memory", about: "Turn two cards and find the pairs. Two players." },
+  { kind: "dots", name: "Dots and boxes", about: "Draw lines, close boxes, keep the turn. Two players." },
+  { kind: "chess", name: "Chess", about: "Full rules, with a clock if you want one. Two players." },
 ];
 
 export const people = (room: Room) => {
@@ -28,7 +38,11 @@ function fresh(kind: Game["kind"], room: Room, seats: [Seat, Seat]): Game {
   const gid = randomId(8);
   const me = { uid: room.me.uid, name: room.me.name };
   if (kind === "four") return { kind, gid, seats, cells: EMPTY_FOUR, last: -1 };
-  if (kind === "chess") return { kind, gid, seats, moves: [] };
+  if (kind === "chess") return newChess(gid, seats);
+  if (kind === "memory") return { kind, gid, seats, deck: shuffled(PAIR_COUNT * 2).map((n) => n >> 1), flips: [], at: 0 };
+  if (kind === "dots") return { kind, gid, seats, lines: [] };
+  if (kind === "know") return freshKnow(gid, me);
+  if (kind === "dare") return freshDare(gid, me);
   if (kind === "match") return { kind, gid, round: 0, order: shuffled(PAIRS.length), same: 0, done: 0 };
   return { kind, gid, round: 0, phase: "ready", drawer: me, letters: "", word: null, endsAt: 0, solved: [], scores: {} };
 }
@@ -66,15 +80,20 @@ export default function Games({ room }: { room: Room }) {
       </header>
       {game.kind === "four" && <FourGame room={room} game={game} />}
       {game.kind === "chess" && <ChessBoard room={room} game={game} />}
+      {game.kind === "memory" && <Memory room={room} game={game} />}
+      {game.kind === "dots" && <Dots room={room} game={game} />}
       {game.kind === "match" && <MatchGame room={room} game={game} />}
+      {game.kind === "know" && <Know key={game.gid} room={room} game={game} />}
+      {game.kind === "dare" && <Dare key={game.gid} room={room} game={game} />}
       {game.kind === "sketch" && <Sketch room={room} game={game} />}
     </div>
   );
 }
 
-const PLAYER_NAMES = { four: ["Yellow", "Coral"], chess: ["White", "Black"] };
+type Seated = Extract<Game, { seats: [Seat, Seat] }>;
+export const PLAYER_NAMES = { memory: ["Yellow", "Coral"], dots: ["Yellow", "Coral"], four: ["Yellow", "Coral"], chess: ["White", "Black"] };
 
-function Seats({ room, game, turn }: { room: Room; game: Four | ChessGame; turn: 0 | 1 | null }) {
+export function Seats({ room, game, turn }: { room: Room; game: Seated; turn: 0 | 1 | null }) {
   const mine = game.seats.findIndex((s) => s?.uid === room.me.uid);
   const here = new Set(room.peers.map((p) => p.uid));
   const sit = (i: number, seat: Seat) => {
@@ -99,7 +118,7 @@ function Seats({ room, game, turn }: { room: Room; game: Four | ChessGame; turn:
   );
 }
 
-function rematch(room: Room, game: Four | ChessGame) {
+export function rematch(room: Room, game: Seated) {
   // Swap sides so the other person starts.
   room.set("game", fresh(game.kind, room, [game.seats[1], game.seats[0]]));
 }
@@ -117,74 +136,6 @@ function FourGame({ room, game }: { room: Room; game: Four }) {
       <div className="r-board"><FourBoard cells={game.cells} last={game.last} disabled={!myTurn} onDrop={(cells, last) => room.set("game", { ...game, cells, last })} /></div>
       <p className="game-say" role="status">
         {winner ? `${winner} wins.` : full ? "Board full. It's a draw." : myTurn ? "Your turn." : `Waiting for ${game.seats[turn]?.name ?? PLAYER_NAMES.four[turn]}.`}
-      </p>
-      {over && <button className="btn r-act" onClick={() => rematch(room, game)}>Play again</button>}
-    </>
-  );
-}
-
-const GLYPH: Record<string, string> = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
-const PIECE: Record<string, string> = { k: "king", q: "queen", r: "rook", b: "bishop", n: "knight", p: "pawn" };
-
-function ChessBoard({ room, game }: { room: Room; game: ChessGame }) {
-  const [from, setFrom] = useState<Square | null>(null);
-  const chess = useMemo(() => {
-    const c = new Chess();
-    try {
-      for (const m of game.moves) c.move(m);
-    } catch {
-      // Ignore moves that are not legal: the board stops at the last good one.
-    }
-    return c;
-  }, [game.moves]);
-  const turn = chess.turn() === "w" ? 0 : 1;
-  const mine = game.seats.findIndex((s) => s?.uid === room.me.uid);
-  const over = chess.isGameOver();
-  const myTurn = !over && mine === turn;
-  const targets = from && myTurn ? chess.moves({ square: from, verbose: true }) : [];
-  const lastMove = chess.history({ verbose: true }).at(-1);
-  const files = [..."abcdefgh"], ranks = [..."87654321"];
-  if (mine === 1) (files.reverse(), ranks.reverse());
-
-  const tap = (sq: Square) => {
-    if (!myTurn) return;
-    const move = targets.find((m) => m.to === sq);
-    if (move) {
-      // Promotion is always to a queen. Verbose moves list the queen among four.
-      const pick = targets.find((m) => m.to === sq && m.promotion === "q") ?? move;
-      room.set("game", { ...game, moves: [...chess.history(), pick.san] });
-      setFrom(null);
-    } else setFrom(chess.get(sq)?.color === chess.turn() && sq !== from ? sq : null);
-  };
-  const nameOf = (i: number) => game.seats[i]?.name ?? PLAYER_NAMES.chess[i];
-  return (
-    <>
-      <Seats room={room} game={game} turn={over ? null : turn} />
-      <div className="r-board"><div className="chess">
-        {ranks.flatMap((r) =>
-          files.map((f) => {
-            const sq = (f + r) as Square;
-            const p = chess.get(sq);
-            return (
-              <button
-                key={sq}
-                className="sq"
-                data-dark={(f.charCodeAt(0) + Number(r)) % 2 === 0 || undefined}
-                data-on={from === sq || undefined}
-                data-target={targets.some((m) => m.to === sq) || undefined}
-                data-last={lastMove?.from === sq || lastMove?.to === sq || undefined}
-                data-color={p?.color}
-                aria-label={`${sq}${p ? `, ${p.color === "w" ? "white" : "black"} ${PIECE[p.type]}` : ""}`}
-                onClick={() => tap(sq)}
-              >
-                {p && GLYPH[p.type] + "\uFE0E"}
-              </button>
-            );
-          }),
-        )}
-      </div></div>
-      <p className="game-say" role="status">
-        {chess.isCheckmate() ? `Checkmate. ${nameOf(1 - turn)} wins.` : over ? "It's a draw." : `${chess.isCheck() ? "Check. " : ""}${myTurn ? "Your turn." : `Waiting for ${nameOf(turn)}.`}`}
       </p>
       {over && <button className="btn r-act" onClick={() => rematch(room, game)}>Play again</button>}
     </>
