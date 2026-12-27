@@ -8,6 +8,7 @@ import {
 } from "./chat.ts";
 import { isEmoji } from "./emoji.ts";
 import { isSticker, type StickerId } from "./stickers.ts";
+import { isTheme, type Theme } from "./themes.ts";
 import { cleanNote, mergeAct, settleTime, type TvAct, type TvNote } from "./tv-act.ts";
 
 export { MAX_TEXT, type Message } from "./chat.ts";
@@ -66,12 +67,13 @@ function cleanSlice(key: string, s: any): Slice | null {
   }
   if (key === "view" && !VIEWS.includes(s.v)) return null;
   if (key === "pin" && s.v !== null && !isId(s.v)) return null;
+  if (key === "theme" && !isTheme(s.v)) return null;
   if (key.startsWith("name:") && !isText(s.v, 40)) return null;
   if (key.startsWith("hue:") && !(Number.isSafeInteger(s.v) && s.v >= 0)) return null;
   return { rev: s.rev, by: s.by, v: s.v };
 }
 
-type Saved = { chat: Message[]; tv: Tv | null; pin?: string | null };
+type Saved = { chat: Message[]; tv: Tv | null; pin?: string | null; theme?: Theme };
 export type Options = {
   open: OpenBus;
   now: () => number;
@@ -182,6 +184,9 @@ export class Room {
   }
   get view(): View {
     return this.get<View>("view") ?? "watch";
+  }
+  get theme(): Theme {
+    return this.get<Theme>("theme") ?? "cafe";
   }
   get game(): Game | null {
     return this.get<Game>("game") ?? null;
@@ -367,6 +372,7 @@ export class Room {
         this.set("tv", { ...saved!.tv, playing: false });
       }
       if (!this.slices.has("pin") && isId(saved?.pin)) this.set("pin", saved.pin);
+      if (!this.slices.has("theme") && isTheme(saved?.theme)) this.set("theme", saved.theme);
       this.finishSync();
     });
   }
@@ -568,6 +574,6 @@ export class Room {
   persist() {
     if (!this.synced) return;
     const tv = this.tv.id ? { ...this.tv, pos: tvPosition(this.tv, this.opts.now()), playing: false } : null;
-    this.opts.save?.({ chat: newest(this.chat, STATE_BYTES, this.pinned ?? undefined), tv, pin: this.pinned?.id ?? null });
+    this.opts.save?.({ chat: newest(this.chat, STATE_BYTES, this.pinned ?? undefined), tv, pin: this.pinned?.id ?? null, theme: this.theme });
   }
 }

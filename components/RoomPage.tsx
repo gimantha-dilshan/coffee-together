@@ -17,8 +17,11 @@ import Player from "./Player";
 import Cheer from "./room/Cheer";
 import Join from "./room/Join";
 import Pad, { usePad } from "./room/Pad";
+import Scene, { OnTable } from "./room/Scene";
 import Screen from "./room/Screen";
 import Seat from "./room/Seat";
+import ThemePick from "./room/Theme";
+import "../app/themes.css";
 
 type Session = { room: Room; mesh: Mesh; warn: string };
 
@@ -115,8 +118,9 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
   const alone = room.peers.length < 2;
 
   return (
-    <main className="room" data-view={view} data-pad={pad.open ? "open" : "away"} data-few={room.peers.length < 4 || undefined}>
+    <main className="room" data-theme={room.theme} data-view={view} data-pad={pad.open ? "open" : "away"} data-few={room.peers.length < 4 || undefined}>
       <h1 className="sr">Coffee Together room</h1>
+      <Scene theme={room.theme} />
       <section className="stage" aria-label="Stage">
         {room.status !== "open" && <p className="bar" role="status">{room.status === "lost" ? "Connection lost. Trying again." : "Connecting to the room."}</p>}
         {!hasSupabase && <p className="bar">Test mode: this room only reaches other tabs in this browser. Add Supabase keys to invite people.</p>}
@@ -138,6 +142,7 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
       </section>
 
       <section className="r-table" aria-label="Table">
+        <OnTable theme={room.theme} />
         <MyFace room={room} mesh={mesh} />
         <Faces room={room} mesh={mesh}>
           <Seat alone={alone} code={room.code} onBlocked={(url) => setNote(`Copy this link: ${url}`)} />
@@ -150,6 +155,7 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
         </div>
         <nav className="r-menu paper" aria-label="What the table is doing">
           <Mugs />
+          <ThemePick room={room} />
           {VIEWS.map((v) => (
             <button key={v.view} aria-pressed={view === v.view} onClick={() => room.set("view", v.view)}>{v.label}</button>
           ))}

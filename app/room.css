@@ -6,7 +6,7 @@
   --near: 3.25rem;
   --pad-w: clamp(19.5rem, 25vw, 23rem);
   --table-h: calc(var(--cup-base) + 2.3rem + var(--near) + var(--edge) + .6rem);
-  position: relative; height: 100dvh; overflow: hidden; background: var(--wall);
+  position: relative; height: 100dvh; overflow: hidden; overflow: clip; background: var(--wall);
   display: grid; grid-template: "stage" minmax(0, 1fr) "table" var(--table-h) / minmax(0, 1fr);
 }
 
@@ -207,6 +207,8 @@
   .room { --near: 4rem; } .r-menu .mugs { display: none; } .r-menu button { padding: 0 .75rem; }
 }
 @media (max-width: 1240px) and (min-width: 621px) { .r-table { column-gap: .9rem; } .r-corner { padding-inline: 1.3rem .8rem; } }
+
+@media (max-height: 620px) and (min-width: 861px) { .r-invite { width: auto; white-space: nowrap; } }
 
 /* Phones and upright tablets: stage, table, then the pad lying on the wood */
 @media (max-width: 860px) and (orientation: portrait), (max-width: 620px) {
