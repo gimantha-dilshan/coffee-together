@@ -1,30 +1,36 @@
+import { readRelay, STUN, type IceServer } from "@/lib/ice";
+
 export const dynamic = "force-dynamic";
 
-const STUN = [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }];
-
-/** Servers that help two browsers find each other. */
-export async function GET() {
+async function cloudflare(): Promise<IceServer[]> {
   const id = process.env.CLOUDFLARE_TURN_KEY_ID;
   const token = process.env.CLOUDFLARE_TURN_API_TOKEN;
-  if (id && token) {
-    try {
-      const res = await fetch(
-        `https://rtc.live.cloudflare.com/v1/turn/keys/${id}/credentials/generate-ice-servers`,
-        {
-          method: "POST",
-          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ ttl: 6 * 60 * 60 }),
-          signal: AbortSignal.timeout(2500),
-        },
-      );
-      if (res.ok) {
-        const { iceServers } = await res.json();
-        return Response.json({ iceServers: [iceServers].flat() });
-      }
-      console.error("TURN credentials failed:", res.status);
-    } catch (error) {
-      console.error("TURN credentials failed:", error);
-    }
+  if (!id || !token) return [];
+  try {
+    const res = await fetch(
+      `https://rtc.live.cloudflare.com/v1/turn/keys/${id}/credentials/generate-ice-servers`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ttl: 6 * 60 * 60 }),
+        signal: AbortSignal.timeout(2500),
+      },
+    );
+    if (res.ok) return [(await res.json()).iceServers].flat().filter(Boolean);
+    console.error("Cloudflare relay failed:", res.status);
+  } catch (error) {
+    console.error("Cloudflare relay failed:", error);
   }
-  return Response.json({ iceServers: STUN });
+  return [];
+}
+
+/** Servers that help two browsers find each other, and relays for when they cannot. */
+export async function GET() {
+  const { TURN_URLS, TURN_USERNAME, TURN_PASSWORD } = process.env;
+  const relay = readRelay(TURN_URLS, TURN_USERNAME, TURN_PASSWORD);
+  if (!relay && (TURN_URLS || TURN_USERNAME || TURN_PASSWORD)) {
+    console.error("TURN_URLS, TURN_USERNAME and TURN_PASSWORD must all be filled in correctly. Relay is off.");
+  }
+  const iceServers = [...STUN, ...(relay ? [relay] : []), ...(await cloudflare())];
+  return Response.json({ iceServers }, { headers: { "Cache-Control": "no-store" } });
 }

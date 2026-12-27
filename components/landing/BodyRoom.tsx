@@ -6,20 +6,6 @@ import { Scene } from "@/components/Demo";
 const VIEWS = ["A video", "A shared screen", "A game"];
 const SAYS = ["The lighthouse is on", "This is the flat I found", "You always start in the middle"];
 
-/** A camera picture inside a cup. */
-function Face({ skin, hair, top, room, long }: { skin: string; hair: string; top: string; room: string; long?: boolean }) {
-  return (
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <path fill={room} d="M0 0h100v100H0z" />
-      {long && <path fill={hair} d="M24 88V46c0-34 52-34 52 0v42z" />}
-      <path fill={skin} d="M43 58h14v20H43z" /><path fill={top} d="M12 100c2-20 18-27 31-28 4 6 10 6 14 0 13 1 29 8 31 28z" />
-      <ellipse cx="50" cy="46" rx="17" ry="21" fill={skin} />
-      <path fill={hair} d={long ? "M31 48c0-30 38-32 38 0-4-10-14-15-22-15-6 0-13 6-16 15z" : "M32 42c-4-26 40-28 36 0-3-7-8-9-18-9s-15 2-18 9z"} />
-      <path fill="none" stroke="#2a150c" strokeWidth="2" strokeLinecap="round" d="M43 46v2M57 46v2M44 56c4 4 8 4 12 0" />
-    </svg>
-  );
-}
-
 function SharedPage() {
   return (
     <svg viewBox="0 0 640 360" role="img" aria-label="Drawn web page with a flat for rent and a small map">
@@ -53,15 +39,15 @@ export default function BodyRoom() {
         <div className="b-mini-screen">{view === 0 ? <Scene at={104} /> : view === 1 ? <SharedPage /> : <GameView />}</div>
         <div className="b-mini-table">
           <ul>
-            <li><Cup hue={0} handle="left"><Face skin="#c98a5f" hair="#2a150c" top="#ffc93c" room="#31566b" long /></Cup><span>Maya</span></li>
-            <li><Cup hue={1}><Face skin="#efc19c" hair="#8a4d2a" top="#1b443a" room="#e8c993" /></Cup><span>Sam</span></li>
+            <li><Cup hue={0} handle="left">M</Cup><span>Maya</span></li>
+            <li><Cup hue={1}>S</Cup><span>Sam</span></li>
             <li><Cup hue={2}>N</Cup><span>Noor</span></li>
           </ul>
         </div>
         <div className="b-mini-chat paper">
           <p><b className="hue-0">Maya</b> I have popcorn</p>
           <p><b className="hue-1">Sam</b> I have breakfast</p>
-          <p><b className="hue-2">Noor</b> camera stays off, I look like a blanket</p>
+          <p><b className="hue-2">Noor</b> I brought a blanket</p>
           <p><b className="hue-0">Maya</b> {SAYS[view]}</p>
           <span className="b-mini-write">Message</span>
         </div>

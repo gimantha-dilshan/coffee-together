@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Coffee Together: one table for watching, talking and playing", template: "%s | Coffee Together" },
-  description: "A shared room for couples and friends. Watch YouTube in sync, share a screen, talk face to face, chat and play small games.",
+  description: "A shared room for couples and friends. Watch YouTube in sync, share a screen, talk by voice, chat and play small games.",
 };
 export const viewport: Viewport = { themeColor: "#12332b", interactiveWidget: "resizes-content" };
 

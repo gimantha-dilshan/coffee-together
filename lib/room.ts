@@ -8,6 +8,7 @@ import {
 } from "./chat.ts";
 import { isEmoji } from "./emoji.ts";
 import { isSticker, type StickerId } from "./stickers.ts";
+import { cleanNote, mergeAct, settleTime, type TvAct, type TvNote } from "./tv-act.ts";
 
 export { MAX_TEXT, type Message } from "./chat.ts";
 
@@ -28,10 +29,12 @@ export type Tv = {
   queue: QueueItem[];
 };
 export type View = "watch" | "screen" | "games";
-export type Media = { mic: boolean; cam: boolean; stream: string; screen: string | null };
+export type Media = { mic: boolean; stream: string; screen: string | null };
 export type Stroke = { id: string; color: string; size: number; pts: number[] };
 export type Guess = { id: string; uid: string; name: string; text: string; right: boolean };
-export type Cheer = { id: string; emoji: string; x: number };
+export type Cheer = { id: string; emoji: string; x: number; name: string };
+/** Someone came or went. Only this browser knows: never sent or saved. */
+export type Coming = { id: string; what: "joined" | "left"; name: string; at: number };
 
 export const EMPTY_TV: Tv = { id: null, title: "", playing: false, pos: 0, at: 0, rate: 1, queue: [] };
 /** The quick set. Any other emoji works too. */
@@ -40,6 +43,7 @@ export const REACTIONS = ["❤️", "😂", "😮", "😢", "👏", "🔥"];
 const STATE_BYTES = 200_000;
 const CHAT_BYTES = 120_000;
 const INK_BYTES = 80_000;
+const MAX_COMINGS = 30;
 
 export function tvPosition(tv: Tv, at: number): number {
   return tv.playing ? Math.max(0, tv.pos + ((at - tv.at) / 1000) * tv.rate) : tv.pos;
@@ -70,6 +74,8 @@ export type Options = {
   save?: (data: Saved) => void;
   /** How long to wait for someone to answer before assuming we're alone. */
   wait?: number;
+  /** How long someone may be gone (a reload, a short drop) before we say they left. */
+  hold?: number;
 };
 
 export class Room {
@@ -81,7 +87,11 @@ export class Room {
   ink: Stroke[] = [];
   guesses: Guess[] = [];
   cheers: Cheer[] = [];
+  comings: Coming[] = [];
   typing = new Map<string, { name: string; until: number }>();
+  /** Who just touched the video, for a few seconds. */
+  tvNote: (TvNote & { id: string }) | null = null;
+  private tvAct: { act: TvAct | null } | null = null;
 
   readonly code: string;
   readonly me: Peer;
@@ -92,6 +102,9 @@ export class Room {
   private version = 0;
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private lastTyping = 0;
+  private known = new Map<string, string>();
+  private leaving = new Map<string, symbol>();
+  private openedAt = 0;
 
   constructor(code: string, me: Peer, opts: Options) {
     this.code = code;
@@ -106,11 +119,16 @@ export class Room {
       event: (name, payload) => this.receive(name, payload),
       peers: (peers) => {
         this.peers = [...peers].sort((a, b) => a.joined - b.joined || (a.peerId < b.peerId ? -1 : 1));
+        this.noticePeople();
         this.changed();
       },
       status: (status) => {
         this.status = status;
-        if (status === "open") this.askForState(saved ?? null);
+        if (status === "open") {
+          this.openedAt ||= Date.now();
+          this.askForState(saved ?? null);
+          this.noticePeople();
+        } else this.leaving.clear(); // we are the one who dropped out
         this.changed();
       },
     });
@@ -171,12 +189,43 @@ export class Room {
   }
 
   // Video
-  setTv(change: Partial<Tv>) {
+  /** `act` is what a person did. Leave it out when the change happens by itself. */
+  setTv(change: Partial<Tv>, act?: TvAct) {
     const at = this.opts.now();
     this.set("tv", { ...this.tv, pos: tvPosition(this.tv, at), at, ...change });
+    if (act) this.tellAct(act);
+  }
+  private tellAct(act: TvAct) {
+    const held = { act: this.tvAct ? mergeAct(this.tvAct.act, act) : act };
+    this.tvAct = held;
+    this.after(settleTime(held.act), () => {
+      if (this.tvAct !== held) return;
+      this.tvAct = null;
+      if (!held.act) return;
+      const note: TvNote = { by: this.me.peerId, name: this.me.name, act: held.act };
+      this.send("tv-act", note);
+      this.showAct(note);
+    });
+  }
+  private showAct(note: TvNote) {
+    const shown = { ...note, id: randomId(8) };
+    this.tvNote = shown;
+    this.changed();
+    this.after(3000, () => {
+      if (this.tvNote !== shown) return;
+      this.tvNote = null;
+      this.changed();
+    });
+  }
+  /** Someone picked this video. */
+  playNow(id: string, title: string, queue = this.tv.queue) {
+    this.setTv({ id, title, playing: true, pos: 0, rate: 1, queue }, { kind: "start", title: String(title).slice(0, 200) });
+  }
+  jumpTo(pos: number) {
+    this.setTv({ pos }, { kind: "seek", from: tvPosition(this.tv, this.opts.now()), pos });
   }
   play(id: string, title: string) {
-    this.setTv({ id, title, playing: true, pos: 0, rate: 1 });
+    this.playNow(id, title);
     if (this.view !== "watch") this.set("view", "watch");
   }
   enqueue(id: string, title: string) {
@@ -185,10 +234,10 @@ export class Room {
     this.setTv({ queue: [...this.tv.queue, item].slice(0, 100) });
   }
   /** `ended` guards against two browsers skipping twice for one ending. */
-  next(ended: string | null, stoppedAt = 0) {
+  next(ended: string | null, stoppedAt = 0, act?: "next") {
     if (this.tv.id !== ended) return;
     const [first, ...queue] = this.tv.queue;
-    if (first) this.setTv({ id: first.id, title: first.title, playing: true, pos: 0, rate: 1, queue });
+    if (first) this.setTv({ id: first.id, title: first.title, playing: true, pos: 0, rate: 1, queue }, act && { kind: act, title: String(first.title).slice(0, 200) });
     else this.setTv({ playing: false, pos: stoppedAt });
   }
 
@@ -269,7 +318,7 @@ export class Room {
   }
   cheer(emoji: string) {
     if (!isEmoji(emoji)) return;
-    const c: Cheer = { id: randomId(8), emoji, x: Math.random() };
+    const c: Cheer = { id: randomId(8), emoji, x: Math.random(), name: this.me.name };
     this.addCheer(c);
     this.send("cheer", c);
   }
@@ -398,8 +447,17 @@ export class Room {
         break;
       }
       case "cheer":
-        if (isText(p?.id, 40) && isEmoji(p.emoji) && p.x >= 0 && p.x <= 1) this.addCheer({ id: p.id, emoji: p.emoji, x: p.x });
+        if (isText(p?.id, 40) && isEmoji(p.emoji) && p.x >= 0 && p.x <= 1 && isText(p.name, 40) && p.name.trim()) {
+          this.addCheer({ id: p.id, emoji: p.emoji, x: p.x, name: p.name });
+        }
         break;
+      case "tv-act": {
+        const note = cleanNote(p);
+        if (!note || note.by === this.me.peerId) break;
+        const name = this.peers.find((x) => x.peerId === note.by)?.name || note.name;
+        this.showAct({ ...note, name: name || "Someone" });
+        break;
+      }
       case "ink":
         this.mergeInk(p);
         break;
@@ -448,6 +506,36 @@ export class Room {
       const valid = isText(p.text, MAX_TEXT) && p.text.trim() && Number.isSafeInteger(p.ed) && p.ed > (m.ed ?? 0);
       return typed && valid ? { ...m, text: p.text, ed: p.ed } : m;
     });
+  }
+
+  /** Compares who is here with who we knew. People are counted by uid, so two tabs are one person. */
+  private noticePeople() {
+    if (this.status !== "open") return;
+    const here = new Set<string>();
+    const settled = Date.now() - this.openedAt > 2 * (this.opts.wait ?? 1500);
+    for (const p of this.peers) {
+      if (!isId(p.uid) || p.uid === this.me.uid || here.has(p.uid) || !isText(p.name, 40) || !p.name.trim()) continue;
+      here.add(p.uid);
+      this.leaving.delete(p.uid);
+      // Whoever sat here before us can show up a moment late. That is not news.
+      if (!this.known.has(p.uid) && (settled || p.joined > this.me.joined)) this.addComing("joined", p.name);
+      this.known.set(p.uid, p.name);
+    }
+    for (const uid of this.known.keys()) {
+      if (here.has(uid) || this.leaving.has(uid)) continue;
+      const mark = Symbol();
+      this.leaving.set(uid, mark);
+      this.after(this.opts.hold ?? 6000, () => {
+        if (this.leaving.get(uid) !== mark) return;
+        this.leaving.delete(uid);
+        this.addComing("left", this.known.get(uid)!);
+        this.known.delete(uid);
+        this.changed();
+      });
+    }
+  }
+  private addComing(what: Coming["what"], name: string) {
+    this.comings = [...this.comings, { id: randomId(8), what, name, at: this.opts.now() }].slice(-MAX_COMINGS);
   }
 
   private addCheer(c: Cheer) {

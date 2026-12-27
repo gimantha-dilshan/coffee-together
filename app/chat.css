@@ -18,7 +18,10 @@
 .c-group { --slip: #fff; --pen: color-mix(in srgb, var(--hue-ink) 72%, var(--ink)); margin-block-start: 1.15rem; padding-inline-end: 2.2rem; } .c-group:first-child { margin-block-start: 0; }
 .c-group[data-mine] { --slip: var(--paper-2); padding-inline: 2.2rem 0; }
 .c-day { margin: 0 0 .8rem; text-align: center; font-size: .9rem; font-weight: 590; color: var(--ink-soft); } .c-group .c-day { margin-inline-end: -2.2rem; } .c-group[data-mine] .c-day { margin-inline: -2.2rem 0; }
-.c-group:not(:first-child) .c-day { margin-block-start: 1.6rem; }
+.c-coming { margin-block-start: 1.15rem; text-align: center; font-size: .9rem; color: var(--ink-soft); } .c-coming + .c-coming { margin-block-start: .35rem; } .c-coming p { margin: 0; overflow-wrap: anywhere; } .c-coming b { font-weight: 590; } .c-coming time { margin-inline-start: .3rem; font-size: .85rem; }
+/* Nobody wrote yet: the greeting takes the room that these lines leave. */
+.c-msgs:has(.c-empty) { display: flex; flex-direction: column; } .c-msgs:has(.c-empty) .c-empty { flex: 1 0 auto; min-height: 0; }
+:is(.c-group, .c-coming):not(:first-child) .c-day { margin-block-start: 1.6rem; }
 .c-head { display: flex; align-items: center; gap: .55rem; margin-block-end: .3rem; } .c-head b { color: var(--hue-ink); font-weight: 630; } .c-head time { color: var(--ink-soft); font-size: .85rem; } .c-head .cup { margin-inline-end: .2rem; }
 .c-group[data-mine] .c-head { justify-content: flex-end; }
 .c-slip { position: relative; padding: .55rem .8rem .5rem; background: var(--slip); box-shadow: 0 0 0 1px var(--paper-2); }
@@ -80,7 +83,7 @@
 @media (hover: none) {
   /* The newest note keeps its tools in view, the others show them on a tap. */
   .c-tools { position: static; width: fit-content; margin: .1rem 0 -.3rem -.75rem; opacity: 1; background: none; color: var(--ink-soft); } .c-tools button { width: 2.75rem; height: 2.75rem; } .c-tools button:hover { background: none; } .c-tools [aria-expanded="true"] { background: none; color: var(--ink); }
-  .c-note:not([data-open]) .c-tools:not(:focus-within) { display: none; } .c-group:last-child .c-note:last-child .c-tools { display: flex !important; }
+  .c-note:not([data-open]) .c-tools:not(:focus-within) { display: none; } .c-group:not(:has(~ .c-group)) .c-note:last-child .c-tools { display: flex !important; }
   .c-hearts .msg-hearts button, .c-who { min-height: 2.75rem; }
 }
 @media (max-width: 860px) {

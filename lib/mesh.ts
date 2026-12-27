@@ -1,12 +1,20 @@
+import { STUN, type IceServer } from "./ice.ts";
+import { randomId } from "./code.ts";
 import type { Room } from "./room.ts";
 
 type Signal = {
   to: string;
   from: string;
+  /** The sender's end of the connection, and the end of ours it is talking to. */
+  end: string;
+  re?: string;
   description?: RTCSessionDescriptionInit;
   candidates?: (RTCIceCandidateInit | null)[];
 };
 type Link = {
+  end: string;
+  theirs?: string;
+  queue: Promise<void>;
   pc: RTCPeerConnection;
   polite: boolean;
   making: boolean;
@@ -15,35 +23,43 @@ type Link = {
   outbox: (RTCIceCandidateInit | null)[];
   timer?: ReturnType<typeof setTimeout>;
 };
+/** Outlives a link, because a stuck link is replaced by a new one. */
+type Health = { tries: number; trouble: boolean; timer?: ReturnType<typeof setTimeout> };
+
+/** How long a link may take before we try another way. */
+const PATIENCE = 12_000;
 
 /**
- * Voice, webcams and screens go straight from browser to browser. Each
+ * Voice and screens go straight from browser to browser. Each
  * pair of people holds one connection, using "perfect negotiation" so
  * both sides can add or drop tracks at any time.
  */
 export class Mesh {
-  face: MediaStream;
+  voice: MediaStream;
   screen: MediaStream | null = null;
   private room: Room;
-  private ice: RTCIceServer[];
+  private ice: IceServer[];
+  private loadIce: () => Promise<IceServer[]>;
   private links = new Map<string, Link>();
+  private health = new Map<string, Health>();
   private seen = new Set<string>();
   private off: (() => void)[] = [];
   private closed = false;
 
-  constructor(room: Room, ice: RTCIceServer[]) {
+  constructor(room: Room, ice: IceServer[], loadIce: () => Promise<IceServer[]>) {
     this.room = room;
     this.ice = ice;
-    this.face = new MediaStream();
-    this.off.push(room.on("sig", (s) => void this.receive(s)));
+    this.loadIce = loadIce;
+    this.voice = new MediaStream();
+    this.off.push(room.on("sig", (s) => this.receive(s)));
     this.off.push(room.subscribe(() => this.matchPeers()));
   }
 
   close() {
     this.closed = true;
     this.off.forEach((fn) => fn());
-    for (const id of [...this.links.keys()]) this.drop(id);
-    for (const t of [...this.face.getTracks(), ...(this.screen?.getTracks() ?? [])]) t.stop();
+    for (const id of [...this.links.keys()]) this.forget(id);
+    for (const t of [...this.voice.getTracks(), ...(this.screen?.getTracks() ?? [])]) t.stop();
   }
 
   streamOf(peerId: string, streamId: string | null | undefined) {
@@ -53,43 +69,34 @@ export class Mesh {
     return this.links.get(peerId)?.pc.connectionState;
   }
 
-  get micOn() {
-    return this.face.getAudioTracks().some((t) => t.enabled);
+  /** Something should be playing between us, and we could not get it across. */
+  blocked(peerId: string) {
+    const live = [peerId, this.room.me.peerId].some((id) => {
+      const m = this.room.media(id);
+      return m && (m.mic || m.screen);
+    });
+    return !!live && !!this.health.get(peerId)?.trouble;
   }
-  get camOn() {
-    return this.face.getVideoTracks().length > 0;
+
+  get micOn() {
+    return this.voice.getAudioTracks().some((t) => t.enabled);
   }
 
   async setMic(on: boolean) {
-    let [track] = this.face.getAudioTracks();
+    let [track] = this.voice.getAudioTracks();
     if (on && !track) {
       const got = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       [track] = got.getAudioTracks();
-      if (this.closed || this.face.getAudioTracks().length) return track.stop();
+      if (this.closed || this.voice.getAudioTracks().length) return track.stop();
       track.onended = () => {
-        this.remove(this.face, track);
+        this.remove(this.voice, track);
         this.publish();
       };
-      this.add(this.face, track);
+      this.add(this.voice, track);
     }
     if (track) track.enabled = on;
-    this.publish();
-  }
-
-  async setCam(on: boolean) {
-    if (on && !this.camOn) {
-      const got = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24 }, facingMode: "user" },
-      });
-      const [track] = got.getVideoTracks();
-      if (this.closed || this.camOn) return track.stop();
-      track.onended = () => void this.setCam(false);
-      this.add(this.face, track);
-    } else if (!on) {
-      for (const track of this.face.getVideoTracks()) this.remove(this.face, track);
-    }
     this.publish();
   }
 
@@ -124,8 +131,7 @@ export class Mesh {
     if (this.closed) return;
     this.room.set(`media:${this.room.me.peerId}`, {
       mic: this.micOn,
-      cam: this.camOn,
-      stream: this.face.id,
+      stream: this.voice.id,
       screen: this.screen?.id ?? null,
     });
   }
@@ -156,7 +162,13 @@ export class Mesh {
       this.seen.add(peerId);
       this.link(peerId);
     }
-    for (const id of [...this.links.keys()]) if (this.seen.has(id) && !here.has(id)) this.drop(id);
+    for (const id of [...this.links.keys()]) if (this.seen.has(id) && !here.has(id)) this.forget(id);
+  }
+
+  private forget(id: string) {
+    clearTimeout(this.health.get(id)?.timer);
+    this.health.delete(id);
+    this.drop(id);
   }
 
   private drop(id: string) {
@@ -167,21 +179,71 @@ export class Mesh {
     link.pc.close();
   }
 
+  private healthOf(id: string): Health {
+    const h = this.health.get(id) ?? { tries: 0, trouble: false };
+    this.health.set(id, h);
+    return h;
+  }
+
+  /** Looks again later. Whoever is still cut off by then tries another way. */
+  private watch(id: string, wait: number) {
+    const h = this.healthOf(id);
+    clearTimeout(h.timer);
+    h.timer = setTimeout(() => {
+      h.timer = undefined;
+      void this.retry(id);
+    }, wait);
+  }
+
+  /** Connected, and no change of tracks is waiting for an answer that got lost. */
+  private settled({ pc }: Link) {
+    return pc.connectionState === "connected" && pc.signalingState === "stable";
+  }
+
+  private async retry(id: string) {
+    const old = this.links.get(id);
+    if (this.closed || !old) return;
+    if (this.settled(old)) return void this.health.delete(id);
+    const h = this.healthOf(id);
+    h.tries++;
+    h.trouble = old.pc.connectionState !== "connected";
+    // Both ends retry. Different waits keep them from doing it in step.
+    this.watch(id, Math.min(30_000, PATIENCE * 2 ** (h.tries - 1)) + (old.polite ? 5000 : 0));
+    this.room.changed();
+    if (h.tries === 1 && old.pc.signalingState === "stable" && old.pc.remoteDescription) return old.pc.restartIce();
+    // Relay logins run out, so a fresh start also gets fresh servers.
+    const ice = await this.loadIce();
+    if (this.closed || this.links.get(id) !== old || this.settled(old)) return;
+    this.ice = ice;
+    this.drop(id);
+    this.link(id);
+  }
+
+  private connect(): RTCPeerConnection {
+    try {
+      return new RTCPeerConnection({ iceServers: this.ice });
+    } catch (error) {
+      console.warn("Call servers refused", error);
+      this.ice = STUN;
+      return new RTCPeerConnection({ iceServers: STUN });
+    }
+  }
+
   private link(id: string): Link {
     const existing = this.links.get(id);
     if (existing) return existing;
-    const pc = new RTCPeerConnection({ iceServers: this.ice });
+    const pc = this.connect();
     const link: Link = {
-      pc, polite: this.room.me.peerId > id, making: false, ignoring: false, streams: new Map(), outbox: [],
+      end: randomId(8), queue: Promise.resolve(), pc, polite: this.room.me.peerId > id, making: false, ignoring: false, streams: new Map(), outbox: [],
     };
     this.links.set(id, link);
-    const from = this.room.me.peerId;
 
     pc.onnegotiationneeded = async () => {
+      if (!this.healthOf(id).timer) this.watch(id, PATIENCE);
       try {
         link.making = true;
         await pc.setLocalDescription();
-        this.sendDescription(id, pc);
+        this.sendDescription(id, link);
       } catch (error) {
         console.warn("Offer failed", error);
       } finally {
@@ -193,7 +255,7 @@ export class Mesh {
       link.outbox.push(candidate?.toJSON() ?? null);
       link.timer ??= setTimeout(() => {
         link.timer = undefined;
-        this.room.send("sig", { to: id, from, candidates: link.outbox });
+        this.signal(id, link, { candidates: link.outbox });
         link.outbox = [];
       }, 100);
     };
@@ -204,31 +266,56 @@ export class Mesh {
       this.room.changed();
     };
     pc.onconnectionstatechange = () => {
-      if (pc.connectionState === "failed") pc.restartIce();
-      if (pc.connectionState === "connected") this.tune();
+      if (this.links.get(id) !== link) return;
+      const h = this.healthOf(id);
+      if (pc.connectionState === "connected") {
+        clearTimeout(h.timer);
+        this.health.delete(id);
+        this.tune();
+      }
+      // A short drop often heals by itself. A failed link never does.
+      if (pc.connectionState === "disconnected") this.watch(id, 6000);
+      if (pc.connectionState === "failed" && !h.tries) void this.retry(id);
       this.room.changed();
     };
     pc.onsignalingstatechange = () => {
       if (pc.signalingState === "stable") this.tune();
     };
 
-    for (const stream of [this.face, this.screen]) {
+    for (const stream of [this.voice, this.screen]) {
       if (stream) for (const track of stream.getTracks()) pc.addTrack(track, stream);
     }
     return link;
   }
 
   /** Plain fields: the browser object itself cannot be copied to a channel. */
-  private sendDescription(to: string, { localDescription }: RTCPeerConnection) {
-    if (!localDescription) return;
-    const { type, sdp } = localDescription;
-    this.room.send("sig", { to, from: this.room.me.peerId, description: { type, sdp } });
+  private sendDescription(to: string, link: Link) {
+    if (!link.pc.localDescription) return;
+    const { type, sdp } = link.pc.localDescription;
+    this.signal(to, link, { description: { type, sdp } });
+  }
+  private signal(to: string, link: Link, part: Pick<Signal, "description" | "candidates">) {
+    this.room.send("sig", { to, from: this.room.me.peerId, end: link.end, re: link.theirs, ...part } satisfies Signal);
   }
 
-  private async receive(s: Signal) {
-    if (this.closed || s?.to !== this.room.me.peerId || typeof s.from !== "string") return;
-    const link = this.link(s.from);
+  private receive(s: Signal) {
+    if (this.closed || s?.to !== this.room.me.peerId || typeof s.from !== "string" || typeof s.end !== "string") return;
+    let link = this.link(s.from);
+    if (s.re && s.re !== link.end) return; // meant for a connection we have since replaced
+    if (link.theirs && link.theirs !== s.end) {
+      // They started over, so our end of the old connection is no use.
+      this.drop(s.from);
+      link = this.link(s.from);
+    }
+    link.theirs = s.end;
+    if (!this.healthOf(s.from).timer && !this.settled(link)) this.watch(s.from, PATIENCE);
+    // One at a time, so a route never overtakes the description it belongs to.
+    link.queue = link.queue.then(() => this.take(link, s));
+  }
+
+  private async take(link: Link, s: Signal) {
     const { pc } = link;
+    if (this.links.get(s.from) !== link) return;
     try {
       if (s.description) {
         const clash = s.description.type === "offer" && (link.making || pc.signalingState !== "stable");
@@ -237,7 +324,7 @@ export class Mesh {
         await pc.setRemoteDescription(s.description);
         if (s.description.type === "offer") {
           await pc.setLocalDescription();
-          this.sendDescription(s.from, pc);
+          this.sendDescription(s.from, link);
         }
       }
       for (const candidate of s.candidates ?? []) {
@@ -248,21 +335,19 @@ export class Mesh {
         }
       }
     } catch (error) {
-      if (!this.closed) console.warn("Signal failed", error);
+      if (this.links.get(s.from) === link) console.warn("Signal failed", error);
     }
   }
 
   /** Each extra viewer costs another upload, so share the budget. */
   private tune() {
     const viewers = Math.max(1, this.links.size);
-    const faceRate = viewers <= 2 ? 700_000 : viewers <= 4 ? 350_000 : 200_000;
-    const screenRate = viewers <= 2 ? 3_000_000 : viewers <= 4 ? 1_500_000 : 900_000;
+    const rate = viewers <= 2 ? 3_000_000 : viewers <= 4 ? 1_500_000 : 900_000;
     for (const { pc } of this.links.values()) {
       for (const sender of pc.getSenders()) {
         if (sender.track?.kind !== "video") continue;
         const params = sender.getParameters();
         if (!params.encodings?.length) continue;
-        const rate = this.screen?.getTracks().includes(sender.track) ? screenRate : faceRate;
         if (params.encodings[0].maxBitrate === rate) continue;
         params.encodings[0].maxBitrate = rate;
         sender.setParameters(params).catch(() => {});

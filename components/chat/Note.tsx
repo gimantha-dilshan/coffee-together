@@ -28,7 +28,7 @@ function rich(text: string, room: Room, jump: boolean): ReactNode[] {
     }
     if (!jump) return part;
     return (
-      <button key={i} className="c-chip" title="Jump the video here for everyone" onClick={() => room.setTv({ pos: readClock(part) })}>{part}</button>
+      <button key={i} className="c-chip" title="Jump the video here for everyone" onClick={() => room.jumpTo(readClock(part))}>{part}</button>
     );
   });
 }

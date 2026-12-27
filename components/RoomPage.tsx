@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { openBus } from "@/lib/bus";
 import { now, syncClock } from "@/lib/clock";
 import { randomId } from "@/lib/code";
 import { hasSupabase } from "@/lib/config";
+import { loadIce } from "@/lib/ice";
 import { Mesh } from "@/lib/mesh";
 import { myUid, readRoom, writeName, writeRecent, writeRoom } from "@/lib/me";
 import { Room, type View } from "@/lib/room";
@@ -48,11 +49,11 @@ export default function RoomPage({ code, search }: { code: string; search: boole
     };
   }, []);
 
-  const join = async (name: string, mic: boolean, cam: boolean) => {
+  const join = async (name: string, mic: boolean) => {
     setBusy(true);
     writeName(name);
     const [ice] = await Promise.all([
-      fetch("/api/ice", { signal: AbortSignal.timeout(4000) }).then((r) => r.json()).then((d) => d.iceServers as RTCIceServer[]).catch(() => []),
+      loadIce(),
       syncClock(),
     ]);
     const room = new Room(code, { peerId: randomId(12), uid: myUid(), name, joined: now() }, {
@@ -61,12 +62,11 @@ export default function RoomPage({ code, search }: { code: string; search: boole
       load: () => readRoom(code),
       save: (data) => writeRoom(code, data),
     });
-    const mesh = new Mesh(room, ice);
+    const mesh = new Mesh(room, ice, loadIce);
     room.start();
     const next: Session = { room, mesh, warn: "" };
     live.current = next;
     if (mic) await mesh.setMic(true).catch((e) => (next.warn = mediaError("Microphone", e)));
-    if (cam) await mesh.setCam(true).catch((e) => (next.warn = mediaError("Camera", e)));
     if (live.current === next) setSession(next);
   };
 
@@ -144,7 +144,6 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
         </Faces>
         <div className="dock" role="group" aria-label="Your controls">
           <DockButton icon={mesh.micOn ? "mic" : "micOff"} on={mesh.micOn} label={mesh.micOn ? "Mute" : "Unmute"} onClick={() => attempt("Microphone", () => mesh.setMic(!mesh.micOn))} />
-          <DockButton icon={mesh.camOn ? "cam" : "camOff"} on={mesh.camOn} label={mesh.camOn ? "Stop camera" : "Start camera"} onClick={() => attempt("Camera", () => mesh.setCam(!mesh.camOn))} />
           {canShare && <DockButton icon="screen" on={sharing} label={sharing ? "Stop sharing" : "Share screen"} onClick={() => (sharing ? mesh.stopScreen() : attempt("Screen sharing", () => mesh.startScreen()))} />}
           <Cheer room={room} />
           <a className="dock-btn leave" href="/"><i><Icon name="leave" /></i><span>Leave</span></a>
@@ -161,7 +160,7 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
           </button>
         )}
         <div className="cheers" aria-hidden="true">
-          {room.cheers.map((c) => <span key={c.id} style={{ left: `${6 + c.x * 80}%` }}>{c.emoji}</span>)}
+          {room.cheers.map((c) => <span key={c.id} style={{ "--x": c.x } as CSSProperties}>{c.emoji}<b dir="auto">{c.name}</b></span>)}
         </div>
       </section>
 
@@ -192,7 +191,9 @@ function Screens({ room, mesh, canShare, onShare }: { room: Room; mesh: Mesh; ca
         const stream = self ? mesh.screen : mesh.streamOf(p.peerId, room.media(p.peerId)?.screen);
         return (
           <figure key={p.peerId}>
-            {stream ? <StreamVideo stream={stream} muted={self} /> : <p className="quiet">Loading the screen</p>}
+            {!self && mesh.blocked(p.peerId)
+              ? <p className="r-unseen" role="status">Cannot reach {p.name}. One of your networks is blocking the call. Still trying.</p>
+              : stream ? <StreamVideo stream={stream} muted={self} /> : <p className="quiet">Loading the screen</p>}
             <figcaption>
               {self ? "You are sharing your screen" : `${p.name} is sharing`}
               <button className="link" onClick={(e) => void e.currentTarget.closest("figure")?.querySelector("video")?.requestFullscreen?.()}>Full screen</button>

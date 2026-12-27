@@ -37,7 +37,7 @@ export function usePad(room: Room): PadState {
   const moved = useRef(false);
   const compact = useRef(false);
   const games = room.view === "games";
-  const last = room.chat.at(-1)?.id;
+  const last = (room.chat.at(-1)?.id ?? "") + (room.comings.at(-1)?.id ?? "");
   const reading = open && tab === "chat";
 
   useEffect(() => { if (reading) setSeen(last); }, [reading, last]);
@@ -82,22 +82,28 @@ export default function Pad({ room, search, pad }: { room: Room; search: boolean
     id: `tab-${t}`, role: "tab", "aria-selected": tab === t, "aria-controls": `sheet-${t}`, tabIndex: tab === t ? 0 : -1, onClick: () => setTab(t),
   });
   return (
-    <aside className="r-pad" aria-label="Chat and up next" inert={!open}>
-      <div className="r-pad-head">
-        <div className="r-tabs" role="tablist" aria-label="Sheets" ref={tabs} onKeyDown={keys}>
-          <button {...props("chat")}>Chat{open && pad.unread && <i className="r-dot"><span className="sr">, new messages</span></i>}</button>
-          <button {...props("next")}>Up next{waiting > 0 && ` (${waiting})`}</button>
+    <>
+      {/* Outside the pad, because a closed pad is silent to screen readers. */}
+      <div className="sr" role="log" aria-label="Who came and went">
+        {room.comings.slice(-5).map((c) => <p key={c.id}>{c.name} {c.what}</p>)}
+      </div>
+      <aside className="r-pad" aria-label="Chat and up next" inert={!open}>
+        <div className="r-pad-head">
+          <div className="r-tabs" role="tablist" aria-label="Sheets" ref={tabs} onKeyDown={keys}>
+            <button {...props("chat")}>Chat{open && pad.unread && <i className="r-dot"><span className="sr">, new messages</span></i>}</button>
+            <button {...props("next")}>Up next{waiting > 0 && ` (${waiting})`}</button>
+          </div>
+          <button className="r-away" aria-label="Put the chat away" title="Put the chat away" onClick={pad.hide}><Icon name="aside" /></button>
         </div>
-        <button className="r-away" aria-label="Put the chat away" title="Put the chat away" onClick={pad.hide}><Icon name="aside" /></button>
-      </div>
-      {/* Chat stays mounted, so a half-written message and your place in the list survive. */}
-      <div className="r-sheet paper" id="sheet-chat" role="tabpanel" aria-labelledby="tab-chat" data-under={tab !== "chat" || undefined}>
-        <Chat room={room} />
-      </div>
-      <div className="r-sheet paper" id="sheet-next" role="tabpanel" aria-labelledby="tab-next" data-under={tab !== "next" || undefined}>
-        {tab === "next" && <UpNext room={room} search={search} />}
-      </div>
-    </aside>
+        {/* Chat stays mounted, so a half-written message and your place in the list survive. */}
+        <div className="r-sheet paper" id="sheet-chat" role="tabpanel" aria-labelledby="tab-chat" data-under={tab !== "chat" || undefined}>
+          <Chat room={room} />
+        </div>
+        <div className="r-sheet paper" id="sheet-next" role="tabpanel" aria-labelledby="tab-next" data-under={tab !== "next" || undefined}>
+          {tab === "next" && <UpNext room={room} search={search} />}
+        </div>
+      </aside>
+    </>
   );
 }
 
@@ -114,7 +120,7 @@ function UpNext({ room, search }: { room: Room; search: boolean }) {
           <ol>
             {queue.map((q) => (
               <li key={q.key}>
-                <button className="next-play" onClick={() => room.setTv({ id: q.id, title: q.title, playing: true, pos: 0, rate: 1, queue: drop(q.key) })}>
+                <button className="next-play" onClick={() => room.playNow(q.id, q.title, drop(q.key))}>
                   <img src={`https://i.ytimg.com/vi/${q.id}/mqdefault.jpg`} alt="" width={96} height={54} />
                   <span>{q.title}<small>Added by {q.by}</small></span>
                 </button>
@@ -123,7 +129,7 @@ function UpNext({ room, search }: { room: Room; search: boolean }) {
             ))}
           </ol>
         )}
-      {id && queue.length > 0 && <button className="btn" onClick={() => room.next(id)}>Skip to next</button>}
+      {id && queue.length > 0 && <button className="btn" onClick={() => room.next(id, 0, "next")}>Skip to next</button>}
     </div>
   );
 }

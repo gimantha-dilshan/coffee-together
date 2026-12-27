@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { tvPosition, type Room, type Tv } from "@/lib/room";
 import { now } from "@/lib/clock";
+import { playAct, seekAct, type TvAct } from "@/lib/tv-act";
+import PlayerNote from "./PlayerNote";
 
 let api: Promise<void> | null = null;
 function loadApi() {
@@ -44,16 +46,19 @@ export default function Player({ room }: { room: Room }) {
     let pausedSince = 0;
     let idleSince = 0;
     let mine = false;
+    // Did the player do what the room last asked? Until then a change is not this person's doing.
+    let settled = true;
     let last: { cur: number; at: number } | null = null;
     const quiet = (ms: number) => {
       quietUntil = Date.now() + ms;
       last = null;
       pausedSince = 0;
     };
-    const publish = (change: Partial<Tv>) => {
+    const publish = (change: Partial<Tv>, act?: TvAct) => {
       mine = true;
-      room.setTv(change);
+      room.setTv(change, act);
       mine = false;
+      settled = true;
       applied = room.tv;
       last = null;
       pausedSince = 0;
@@ -77,6 +82,7 @@ export default function Player({ room }: { room: Room }) {
         idleSince = 0;
         setProblem(null);
         setStuck(false);
+        settled = !tv.playing;
         const at = { videoId: tv.id, startSeconds: want };
         if (tv.playing) player.loadVideoById(at);
         else player.cueVideoById(at);
@@ -93,6 +99,7 @@ export default function Player({ room }: { room: Room }) {
         if (player.getPlaybackRate() !== tv.rate) player.setPlaybackRate(tv.rate);
         const started = state === PLAYING || state === PAUSED || state === BUFFERING;
         if (started && Math.abs(cur - want) > 0.8) player.seekTo(want, true);
+        settled = tv.playing ? state === PLAYING : state !== PLAYING && state !== BUFFERING;
         if (tv.playing && state !== PLAYING) player.playVideo();
         if (!tv.playing && (state === PLAYING || state === BUFFERING)) player.pauseVideo();
         return quiet(1500);
@@ -102,8 +109,8 @@ export default function Player({ room }: { room: Room }) {
       if (state === PLAYING) {
         idleSince = 0;
         setStuck(false);
-        if (!tv.playing) return publish({ playing: true, pos: cur });
-        if (jumped(cur, tv.rate)) return publish({ pos: cur });
+        if (!tv.playing) return publish({ playing: true, pos: cur }, settled ? playAct(tv.pos, cur, tv.rate) : undefined);
+        if (jumped(cur, tv.rate)) return publish({ pos: cur }, seekAct(last!.cur, cur, want));
         const drift = Math.abs(cur - want);
         if (drift < 0.6) fixGap = 5000;
         if (drift > 1 && Date.now() > nextFix) {
@@ -118,15 +125,18 @@ export default function Player({ room }: { room: Room }) {
         if (tv.playing) {
           // Dragging the bar pauses for a moment, so wait to be sure.
           pausedSince ||= Date.now();
-          if (Date.now() - pausedSince >= 350) publish({ playing: false, pos: cur });
+          if (Date.now() - pausedSince >= 350) {
+            const act = (jumped(cur, tv.rate) && seekAct(last!.cur, cur, want)) || { kind: "pause" as const };
+            publish({ playing: false, pos: cur }, settled ? act : undefined);
+          }
         } else {
-          if (last && Math.abs(cur - last.cur) > 0.5) return publish({ pos: cur });
+          if (last && Math.abs(cur - last.cur) > 0.5) return publish({ pos: cur }, seekAct(last.cur, cur, want));
           last = { cur, at: Date.now() };
         }
       } else if (state === BUFFERING) {
         // A seek lands here first. Keep `last`, so a plain stall is not one.
         idleSince = 0;
-        if (tv.playing && jumped(cur, tv.rate)) publish({ pos: cur });
+        if (tv.playing && jumped(cur, tv.rate)) publish({ pos: cur }, seekAct(last!.cur, cur, want));
       } else {
         last = null;
         pausedSince = 0;
@@ -152,13 +162,14 @@ export default function Player({ room }: { room: Room }) {
             tick();
           },
           onStateChange: ({ data }) => {
+            if (data === (room.tv.playing ? PLAYING : PAUSED)) settled = true;
             if (data === 0 && loaded === room.tv.id && room.tv.playing && player) {
               room.next(loaded, player.getCurrentTime());
               if (room.tv.id === loaded) applied = room.tv;
             }
           },
           onPlaybackRateChange: ({ data }) => {
-            if (loaded === room.tv.id && data !== room.tv.rate && Date.now() > quietUntil) publish({ rate: data });
+            if (loaded === room.tv.id && data !== room.tv.rate && Date.now() > quietUntil) publish({ rate: data }, { kind: "rate", rate: data });
           },
           onError: ({ data }) =>
             setProblem(
@@ -190,11 +201,14 @@ export default function Player({ room }: { room: Room }) {
         <div className="player-note" role="alert">
           <p>{problem}</p>
           {room.tv.queue.length > 0 && (
-            <button className="btn" onClick={() => room.next(room.tv.id)}>Play next video</button>
+            <button className="btn" onClick={() => room.next(room.tv.id, 0, "next")}>Play next video</button>
           )}
         </div>
       )}
-      {stuck && !problem && <p className="player-hint" role="status">Your browser held the video. Press play once to catch up.</p>}
+      <div className="player-top">
+        {stuck && !problem && <p className="player-hint" role="status">Your browser held the video. Press play once to catch up.</p>}
+        <PlayerNote room={room} />
+      </div>
     </div>
   );
 }

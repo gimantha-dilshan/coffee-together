@@ -13,7 +13,7 @@ export default function Body() {
 
       <section className="b-room" id="room" aria-labelledby="b-room">
         <h2 id="b-room">The film goes on the wall. You sit at the table.</h2>
-        <p>Play a YouTube video, with a list of what comes next, or share your screen. Your camera shows inside your cup. A phone can watch a shared screen, but it can&rsquo;t share one.</p>
+        <p>Play a YouTube video, with a list of what comes next, or share your screen. Talk by voice while it plays. A phone can watch a shared screen, but it can&rsquo;t share one.</p>
         <BodyRoom />
       </section>
 
@@ -56,7 +56,7 @@ export default function Body() {
       </section>
 
       <section className="b-private paper" aria-labelledby="b-private">
-        <h2 id="b-private">Who can see and hear you?</h2>
+        <h2 id="b-private">Who can hear you?</h2>
         <p className="b-private-key">Anyone with the link can join, so share it like a house key. This is how everything travels once you are inside.</p>
         <BodyPath />
       </section>

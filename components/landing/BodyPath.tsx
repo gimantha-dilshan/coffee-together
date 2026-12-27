@@ -3,7 +3,7 @@ import { useState } from "react";
 import Cup from "@/components/Cup";
 
 const PATHS = [
-  { name: "Voice, camera and screen", about: "They go straight from browser to browser, encrypted.", via: "" },
+  { name: "Voice and shared screen", about: "They go straight from browser to browser, encrypted.", via: "" },
   { name: "The same, on a strict network", about: "Some networks block the straight way. Then a relay passes the encrypted stream along.", via: "Relay" },
   { name: "Chat messages", about: "They pass through the live sync service on the way. The history is kept on the devices of the people in the room.", via: "Live sync service" },
 ];

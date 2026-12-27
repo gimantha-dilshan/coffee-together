@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { gist, heartKinds, type Line, type Message } from "@/lib/chat";
-import { MAX_TEXT, type Room } from "@/lib/room";
+import { MAX_TEXT, type Coming, type Room } from "@/lib/room";
 import { STICKERS } from "@/lib/stickers";
 import Cup from "./Cup";
 import EmojiPicker from "./EmojiPicker";
@@ -25,17 +25,35 @@ function dayName(at: number) {
   return day === yesterday.toDateString() ? "Yesterday" : date.format(at);
 }
 
-/** Notes one person wrote in a row share a slip of paper. */
-function slips(chat: Message[]) {
-  const out: { day: string | null; notes: Message[] }[] = [];
+type Row = { day: string | null; notes: Message[]; coming?: undefined } | { day: string | null; coming: Coming };
+
+/** Notes one person wrote in a row share a slip of paper. Someone coming or going gets a line between slips. */
+function slips(chat: Message[], comings: Coming[]) {
+  const out: Row[] = [];
   let prev: Message | undefined;
+  let before: number | undefined;
+  let next = 0;
+  const dayAt = (at: number) => {
+    const day = before === undefined || dayOf(before) !== dayOf(at) ? dayName(at) : null;
+    before = at;
+    return day;
+  };
+  const comeBefore = (at: number) => {
+    for (; next < comings.length && comings[next].at < at; next++) {
+      out.push({ day: dayAt(comings[next].at), coming: comings[next] });
+      prev = undefined;
+    }
+  };
   for (const m of chat) {
-    const day = !prev || dayOf(prev.at) !== dayOf(m.at) ? dayName(m.at) : null;
-    const same = prev && !day && prev.uid === m.uid && prev.name === m.name && m.at - prev.at < PAUSE;
-    if (same) out.at(-1)!.notes.push(m);
+    comeBefore(m.at);
+    const day = dayAt(m.at);
+    const row = out.at(-1);
+    const same = row && !row.coming && prev && !day && prev.uid === m.uid && prev.name === m.name && m.at - prev.at < PAUSE;
+    if (same) row.notes.push(m);
     else out.push({ day, notes: [m] });
     prev = m;
   }
+  comeBefore(Infinity);
   return out;
 }
 
@@ -58,7 +76,7 @@ export default function Chat({ room }: { room: Room }) {
   const noisy = useRef(false);
   const seen = useRef(new Set<string>());
 
-  const { chat, pinned } = room;
+  const { chat, comings, pinned } = room;
   const last = chat.at(-1);
   for (const p of room.peers) if (p.uid !== room.me.uid) seen.current.add(p.uid);
   // Coming back later gives you a new id. Notes with your name, from nobody else here, are still yours to look at.
@@ -87,7 +105,7 @@ export default function Chat({ room }: { room: Room }) {
     else setMissed(true);
   }, [last?.id]);
   // Reactions, votes and a growing field must not push the newest note out of view.
-  useLayoutEffect(() => { if (atEnd.current && !open) toEnd(); }, [chat]);
+  useLayoutEffect(() => { if (atEnd.current && !open) toEnd(); }, [chat, comings]);
   useEffect(() => {
     const watch = new ResizeObserver(() => { if (atEnd.current) toEnd(); });
     watch.observe(list.current!);
@@ -175,7 +193,7 @@ export default function Chat({ room }: { room: Room }) {
   };
   const typing = [...room.typing].filter(([uid]) => uid !== room.me.uid).map(([, t]) => t.name);
   const names = room.peers.map((p) => p.uid + p.name).join();
-  const groups = useMemo(() => slips(chat), [chat]);
+  const groups = useMemo(() => slips(chat, comings), [chat, comings]);
 
   return (
     <div className="c-chat paper" ref={root}>
@@ -205,7 +223,18 @@ export default function Chat({ room }: { room: Room }) {
               <p className="c-hint">Write a time like 1:42 and it becomes a button that jumps the video there.</p>
             </li>
           )}
-          {groups.map(({ day, notes }) => {
+          {groups.map((row) => {
+            const { day } = row;
+            if (row.coming) {
+              const { id, name, what, at } = row.coming;
+              return (
+                <li key={id} className="c-coming">
+                  {day && chat.length > 0 && <h3 className="c-day">{day}</h3>}
+                  <p><b dir="auto">{name}</b> {what} <time dateTime={new Date(at).toISOString()}>{clock.format(at)}</time></p>
+                </li>
+              );
+            }
+            const { notes } = row;
             const [first] = notes;
             const mine = isMine(first);
             const hue = hueOf(first, mine);

@@ -6,10 +6,9 @@ import { AccountName } from "../Account";
 import Cup from "../Cup";
 import Logo from "../Logo";
 
-export default function Join({ code, busy, onJoin }: { code: string; busy: boolean; onJoin: (name: string, mic: boolean, cam: boolean) => void }) {
+export default function Join({ code, busy, onJoin }: { code: string; busy: boolean; onJoin: (name: string, mic: boolean) => void }) {
   const [name, setName] = useState("");
   const [mic, setMic] = useState(false);
-  const [cam, setCam] = useState(false);
   useEffect(() => setName(readName()), []);
   const fill = useCallback((n: string) => setName((old) => old || n), []);
   const letter = [...name.trim()][0]?.toUpperCase();
@@ -22,7 +21,7 @@ export default function Join({ code, busy, onJoin }: { code: string; busy: boole
           <Cup hue={0} size="var(--seat)">{letter}</Cup>
           <span>{name.trim() || "Your seat"}</span>
         </div>
-        <form className="paper" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !busy) onJoin(name.trim(), mic, cam); }}>
+        <form className="paper" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !busy) onJoin(name.trim(), mic); }}>
           <div>
             <h1>Join the room</h1>
             <p className="quiet">Room code {code}</p>
@@ -30,10 +29,7 @@ export default function Join({ code, busy, onJoin }: { code: string; busy: boole
           <label className="field">Your name
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} required autoComplete="nickname" autoFocus />
           </label>
-          <div>
-            <label className="check"><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /> Turn on my microphone</label>
-            <label className="check"><input type="checkbox" checked={cam} onChange={(e) => setCam(e.target.checked)} /> Turn on my camera</label>
-          </div>
+          <label className="check"><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /> Turn on my microphone</label>
           <button className="btn" disabled={busy}>{busy ? "Joining" : "Join room"}</button>
         </form>
       </div>
