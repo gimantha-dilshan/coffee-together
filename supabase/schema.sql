@@ -12,3 +12,31 @@ create index if not exists saved_rooms_recent
 
 -- No policies on purpose: only the server (secret key) reads or writes.
 alter table public.saved_rooms enable row level security;
+grant select, insert, update, delete on public.saved_rooms to service_role;
+
+-- Each person keeps their newest 20 rooms, the same number the app asks for.
+create or replace function public.trim_saved_rooms() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  delete from public.saved_rooms r
+  using (
+    select code from public.saved_rooms
+    where user_id = new.user_id
+    order by visited_at desc, code
+    offset 20
+  ) extra
+  where r.user_id = new.user_id and r.code = extra.code;
+  return null;
+end $$;
+
+create or replace trigger saved_rooms_trim
+  after insert on public.saved_rooms
+  for each row execute function public.trim_saved_rooms();
+
+-- Once, for lists that were already longer.
+delete from public.saved_rooms r
+using (
+  select user_id, code, row_number() over (partition by user_id order by visited_at desc, code) as n
+  from public.saved_rooms
+) extra
+where extra.n > 20 and r.user_id = extra.user_id and r.code = extra.code;
