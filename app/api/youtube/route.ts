@@ -2,7 +2,7 @@ import { isVideoId } from "@/lib/youtube";
 
 const DAY = { next: { revalidate: 86400 }, signal: undefined };
 
-/** ?id= gives a title. ?q= searches, when a YouTube key is set. With &music=1 it looks for music only. */
+/** ?id= gives a title. ?q= searches, when a YouTube key is set. */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const id = params.get("id");
@@ -19,7 +19,6 @@ export async function GET(request: Request) {
   const query = new URLSearchParams({
     part: "snippet", type: "video", videoEmbeddable: "true", maxResults: "8", q, key,
   });
-  if (params.get("music") === "1") query.set("videoCategoryId", "10");
   const res = await fetch(`https://www.googleapis.com/youtube/v3/search?${query}`, DAY).catch(() => null);
   if (!res?.ok) return Response.json({ error: "YouTube search failed" }, { status: 502 });
   const { items = [] } = await res.json();

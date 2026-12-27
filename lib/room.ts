@@ -21,8 +21,6 @@ export type QueueItem = { key: string; id: string; title: string; by: string };
 export type Tv = {
   id: string | null;
   title: string;
-  /** Who added what plays now, when known. */
-  by?: string;
   /** It ran to the end and nothing followed. */
   done?: boolean;
   playing: boolean;
@@ -32,7 +30,7 @@ export type Tv = {
   rate: number;
   queue: QueueItem[];
 };
-export const VIEWS = ["watch", "screen", "music", "games"] as const;
+export const VIEWS = ["watch", "screen", "games"] as const;
 export type View = (typeof VIEWS)[number];
 export type Media = { mic: boolean; stream: string; screen: string | null };
 export type Stroke = { id: string; color: string; size: number; pts: number[] };
@@ -63,7 +61,7 @@ function cleanSlice(key: string, s: any): Slice | null {
     const tv = s.v;
     if (!tv || (tv.id !== null && !isVideoId(tv.id)) || !Array.isArray(tv.queue)) return null;
     if (![tv.pos, tv.at, tv.rate].every(Number.isFinite)) return null;
-    if (typeof tv.title !== "string" || (tv.by !== undefined && typeof tv.by !== "string")) return null;
+    if (typeof tv.title !== "string") return null;
     if (!tv.queue.every((q: any) => q && isVideoId(q.id) && [q.key, q.title, q.by].every((x) => typeof x === "string"))) return null;
   }
   if (key === "view" && !VIEWS.includes(s.v)) return null;
@@ -185,10 +183,6 @@ export class Room {
   get view(): View {
     return this.get<View>("view") ?? "watch";
   }
-  /** What people call the thing that plays. */
-  get thing(): "song" | "video" {
-    return this.view === "music" ? "song" : "video";
-  }
   get game(): Game | null {
     return this.get<Game>("game") ?? null;
   }
@@ -229,15 +223,15 @@ export class Room {
     });
   }
   /** Someone picked this video. */
-  playNow(id: string, title: string, queue = this.tv.queue, by = this.me.name) {
-    this.setTv({ id, title, by, playing: true, pos: 0, rate: 1, queue }, { kind: "start", title: String(title).slice(0, 200) });
+  playNow(id: string, title: string, queue = this.tv.queue) {
+    this.setTv({ id, title, playing: true, pos: 0, rate: 1, queue }, { kind: "start", title: String(title).slice(0, 200) });
   }
   jumpTo(pos: number) {
     this.setTv({ pos }, { kind: "seek", from: tvPosition(this.tv, this.opts.now()), pos });
   }
   play(id: string, title: string) {
     this.playNow(id, title);
-    if (this.view !== "watch" && this.view !== "music") this.set("view", "watch");
+    if (this.view !== "watch") this.set("view", "watch");
   }
   enqueue(id: string, title: string) {
     if (!this.tv.id) return this.play(id, title);
@@ -249,7 +243,7 @@ export class Room {
   next(ended: string | null, stoppedAt = 0, act?: "next") {
     if (this.tv.id !== ended) return;
     const [first, ...queue] = this.tv.queue;
-    if (first) this.setTv({ id: first.id, title: first.title, by: first.by, playing: true, pos: 0, rate: 1, queue }, act && { kind: act, title: String(first.title).slice(0, 200) });
+    if (first) this.setTv({ id: first.id, title: first.title, playing: true, pos: 0, rate: 1, queue }, act && { kind: act, title: String(first.title).slice(0, 200) });
     else this.setTv({ playing: false, pos: stoppedAt, done: true });
   }
 

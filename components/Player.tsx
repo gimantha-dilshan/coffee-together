@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import { tvPosition, type Room, type Tv } from "@/lib/room";
 import { now } from "@/lib/clock";
-import { fixedVolume, heard, QUIET, volume } from "@/lib/my-player";
 import { playAct, seekAct, type TvAct } from "@/lib/tv-act";
 import PlayerNote from "./PlayerNote";
 
@@ -22,7 +21,6 @@ function loadApi() {
   }));
 }
 
-type Problem = "owner" | "broken" | "load";
 const PLAYING = 1, PAUSED = 2, BUFFERING = 3;
 
 /**
@@ -33,7 +31,7 @@ const PLAYING = 1, PAUSED = 2, BUFFERING = 3;
  */
 export default function Player({ room }: { room: Room }) {
   const box = useRef<HTMLDivElement>(null);
-  const [problem, setProblem] = useState<Problem | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [stuck, setStuck] = useState(false);
 
   useEffect(() => {
@@ -73,36 +71,8 @@ export default function Player({ room }: { room: Room }) {
       return moved < -0.7 || moved > ((Date.now() - last.at) / 1000) * rate + 1.5;
     };
 
-    // This person's volume. YouTube has its own control too: for a moment after
-    // we set something ours counts, and after that a change was made over there.
-    const fixed = fixedVolume();
-    let oursUntil = 0;
-    let adopting = false;
-    const matchVolume = () => {
-      if (!player || !ready) return;
-      const level = player.getVolume(), muted = player.isMuted();
-      if (!Number.isFinite(level) || typeof muted !== "boolean") return;
-      const want = volume.get();
-      if (want && want.muted === muted && (fixed || want.level === Math.round(level))) return;
-      if (!want || Date.now() > oursUntil) {
-        // No hold after this one, or a slow drag on YouTube's slider would be pulled back.
-        adopting = true;
-        volume.set({ level: Math.round(level), muted });
-        adopting = false;
-        return;
-      }
-      if (!fixed) player.setVolume(want.level);
-      if (want.muted !== muted) want.muted ? player.mute() : player.unMute();
-    };
-    const setOurs = () => {
-      if (adopting) return;
-      oursUntil = Date.now() + 1500;
-      matchVolume();
-    };
-
     const tick = () => {
       if (!player || !ready) return;
-      matchVolume();
       const tv = room.tv;
       if (!tv.id) return;
       const want = tvPosition(tv, now());
@@ -117,12 +87,10 @@ export default function Player({ room }: { room: Room }) {
         if (tv.playing) player.loadVideoById(at);
         else player.cueVideoById(at);
         player.setPlaybackRate(tv.rate);
-        oursUntil = Date.now() + 2500;
         return quiet(2500);
       }
       const state = player.getPlayerState() as number;
       const cur = player.getCurrentTime();
-      heard.set({ id: loaded, length: player.getDuration() || 0, sounding: state === PLAYING });
 
       if (applied !== tv) {
         const before = applied;
@@ -191,7 +159,6 @@ export default function Player({ room }: { room: Room }) {
         events: {
           onReady: () => {
             ready = true;
-            setOurs();
             tick();
           },
           onStateChange: ({ data }) => {
@@ -204,20 +171,22 @@ export default function Player({ room }: { room: Room }) {
           onPlaybackRateChange: ({ data }) => {
             if (loaded === room.tv.id && data !== room.tv.rate && Date.now() > quietUntil) publish({ rate: data }, { kind: "rate", rate: data });
           },
-          onError: ({ data }) => setProblem(data === 101 || data === 150 ? "owner" : "broken"),
+          onError: ({ data }) =>
+            setProblem(
+              data === 101 || data === 150
+                ? "The owner of this video only lets it play on YouTube."
+                : "YouTube could not play this video.",
+            ),
         },
       });
-    }, () => setProblem("load"));
+    }, () => setProblem("YouTube did not load. Check your connection or ad blocker, then reload."));
 
     const timer = setInterval(tick, 400);
     const unsubscribe = room.subscribe(() => {
       if (!mine && room.tv !== applied) tick();
     });
-    const unhear = volume.subscribe(setOurs);
     return () => {
       gone = true;
-      unhear();
-      heard.set(QUIET);
       clearInterval(timer);
       unsubscribe();
       player?.destroy();
@@ -225,27 +194,20 @@ export default function Player({ room }: { room: Room }) {
     };
   }, [room]);
 
-  const thing = room.thing;
-  const words: Record<Problem, string> = {
-    owner: `The owner of this ${thing} only lets it play on YouTube.`,
-    broken: `YouTube could not play this ${thing}.`,
-    load: "YouTube did not load. Check your connection or ad blocker, then reload.",
-  };
   return (
     <div className="player">
       <div className="player-box" ref={box} />
       {problem && (
         <div className="player-note" role="alert">
-          <p>{words[problem]}</p>
+          <p>{problem}</p>
           {room.tv.queue.length > 0 && (
-            <button className="btn" onClick={() => room.next(room.tv.id, 0, "next")}>Play next {thing}</button>
+            <button className="btn" onClick={() => room.next(room.tv.id, 0, "next")}>Play next video</button>
           )}
         </div>
       )}
       <div className="player-top">
-        {stuck && !problem && <p className="player-hint" role="status">Your browser held the {thing}. {thing === "song" ? "Press play in the small video" : "Press play"} once to catch up.</p>}
-        {/* Beside the record player, nothing may lie over the video. */}
-        {room.view !== "music" && <PlayerNote room={room} />}
+        {stuck && !problem && <p className="player-hint" role="status">Your browser held the video. Press play once to catch up.</p>}
+        <PlayerNote room={room} />
       </div>
     </div>
   );

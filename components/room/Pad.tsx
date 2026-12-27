@@ -4,7 +4,6 @@ import type { Room } from "@/lib/room";
 import AddVideo from "../AddVideo";
 import Chat from "../Chat";
 import Icon from "../Icon";
-import Queue from "./Queue";
 
 const KEY = "st:pad";
 const TABS = ["chat", "next"] as const;
@@ -37,16 +36,16 @@ export function usePad(room: Room): PadState {
   const tabs = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const compact = useRef(false);
-  const full = room.view === "games" || room.view === "music";
+  const games = room.view === "games";
   const last = (room.chat.at(-1)?.id ?? "") + (room.comings.at(-1)?.id ?? "");
   const reading = open && tab === "chat";
 
   useEffect(() => { if (reading) setSeen(last); }, [reading, last]);
-  // A phone has no room for a board or the record player and the chat, so those start with the pad away.
+  // A phone has no room for a board and the chat, so games start with the pad away.
   useEffect(() => {
-    compact.current = full && matchMedia("(max-width: 860px) and (orientation: portrait)").matches;
+    compact.current = games && matchMedia("(max-width: 860px) and (orientation: portrait)").matches;
     setOpen(!compact.current && wasOpen());
-  }, [full]);
+  }, [games]);
   // The button that was pressed is gone now, so hand the focus on.
   useEffect(() => {
     if (!moved.current) return;
@@ -110,11 +109,26 @@ export default function Pad({ room, search, pad }: { room: Room; search: boolean
 
 function UpNext({ room, search }: { room: Room; search: boolean }) {
   const { queue, title, id } = room.tv;
+  const drop = (key: string) => queue.filter((q) => q.key !== key);
   return (
     <div className="next">
-      <AddVideo room={room} search={search} song={room.thing === "song"} />
+      <AddVideo room={room} search={search} />
       {id && <p className="next-now"><span className="quiet">Now playing</span>{title}</p>}
-      <Queue room={room} />
+      {queue.length === 0
+        ? <p className="quiet">Nothing lined up. The next video you add waits here.</p>
+        : (
+          <ol>
+            {queue.map((q) => (
+              <li key={q.key}>
+                <button className="next-play" onClick={() => room.playNow(q.id, q.title, drop(q.key))}>
+                  <img src={`https://i.ytimg.com/vi/${q.id}/mqdefault.jpg`} alt="" width={96} height={54} />
+                  <span>{q.title}<small>Added by {q.by}</small></span>
+                </button>
+                <button className="icon-btn" aria-label={`Remove ${q.title}`} onClick={() => room.setTv({ queue: drop(q.key) })}><Icon name="close" /></button>
+              </li>
+            ))}
+          </ol>
+        )}
       {id && queue.length > 0 && <button className="btn" onClick={() => room.next(id, 0, "next")}>Skip to next</button>}
     </div>
   );
