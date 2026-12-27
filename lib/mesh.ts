@@ -102,13 +102,14 @@ export class Mesh {
 
   async startScreen() {
     const stream = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: { ideal: 30 } },
+      // 720p at film speed: clear enough, and light enough for slow connections.
+      video: { width: { max: 1280 }, height: { max: 720 }, frameRate: { ideal: 24, max: 24 } },
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
     if (this.closed || this.screen) return stream.getTracks().forEach((t) => t.stop());
     const [video] = stream.getVideoTracks();
-    // With sound it is probably a film, so keep it smooth. Otherwise keep text sharp.
-    video.contentHint = stream.getAudioTracks().length ? "motion" : "detail";
+    // The other hint, "detail", lets frames drop. tune() keeps the picture sharp.
+    video.contentHint = "motion";
     video.onended = () => this.stopScreen();
     this.screen = stream;
     for (const track of stream.getTracks()) this.addToLinks(stream, track);
@@ -141,7 +142,18 @@ export class Mesh {
     this.addToLinks(stream, track);
   }
   private addToLinks(stream: MediaStream, track: MediaStreamTrack) {
-    for (const link of this.links.values()) link.pc.addTrack(track, stream);
+    for (const { pc } of this.links.values()) this.send(pc, track, stream);
+  }
+  /** H264 takes about half the work of the browser's first choice, VP8. */
+  private send(pc: RTCPeerConnection, track: MediaStreamTrack, stream: MediaStream) {
+    const sender = pc.addTrack(track, stream);
+    if (track.kind !== "video") return;
+    try {
+      const codecs = RTCRtpReceiver.getCapabilities("video")?.codecs ?? [];
+      const isH264 = (c: { mimeType: string }) => c.mimeType.toLowerCase() === "video/h264";
+      const line = pc.getTransceivers().find((t) => t.sender === sender);
+      if (codecs.some(isH264)) line?.setCodecPreferences([...codecs.filter(isH264), ...codecs.filter((c) => !isH264(c))]);
+    } catch {} // The browser's own choice works too.
   }
   private remove(stream: MediaStream, track: MediaStreamTrack) {
     track.onended = null;
@@ -283,7 +295,7 @@ export class Mesh {
     };
 
     for (const stream of [this.voice, this.screen]) {
-      if (stream) for (const track of stream.getTracks()) pc.addTrack(track, stream);
+      if (stream) for (const track of stream.getTracks()) this.send(pc, track, stream);
     }
     return link;
   }
@@ -342,14 +354,17 @@ export class Mesh {
   /** Each extra viewer costs another upload, so share the budget. */
   private tune() {
     const viewers = Math.max(1, this.links.size);
-    const rate = viewers <= 2 ? 3_000_000 : viewers <= 4 ? 1_500_000 : 900_000;
+    const rate = viewers <= 2 ? 2_000_000 : viewers <= 4 ? 1_200_000 : 800_000;
+    // On a slow connection, show fewer frames rather than a blurry picture.
+    const keep = "maintain-resolution";
     for (const { pc } of this.links.values()) {
       for (const sender of pc.getSenders()) {
         if (sender.track?.kind !== "video") continue;
         const params = sender.getParameters();
         if (!params.encodings?.length) continue;
-        if (params.encodings[0].maxBitrate === rate) continue;
+        if (params.encodings[0].maxBitrate === rate && params.degradationPreference === keep) continue;
         params.encodings[0].maxBitrate = rate;
+        params.degradationPreference = keep;
         sender.setParameters(params).catch(() => {});
       }
     }

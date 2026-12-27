@@ -72,7 +72,7 @@ export default function Composer({ field, text, setText, bar, editing, onSend, o
           <button key={t.tool} type="button" className="c-icon" data-tool aria-label={t.label} title={t.label} aria-expanded={tool === t.tool} disabled={editing && t.tool !== "emoji"} onClick={() => setTool(tool === t.tool ? null : t.tool)}>{t.icon}</button>
         ))}
         <button type="button" className="c-icon c-less" aria-label="More to add" title="More to add" aria-expanded={all} onClick={() => setAll(!all)}><ChatIcon name="plus" /></button>
-        <button type="button" className="c-icon c-bell" aria-label="Sound for new notes" title={sound ? "Sound for new notes is on" : "Sound for new notes is off"} aria-pressed={sound} onClick={() => setSound(!sound)}><ChatIcon name={sound ? "bell" : "bellOff"} /></button>
+        <button type="button" className="c-icon c-bell" aria-label="Sounds for notes and people" title={sound ? "Sounds are on" : "Sounds are off"} aria-pressed={sound} onClick={() => setSound(!sound)}><ChatIcon name={sound ? "bell" : "bellOff"} /></button>
         <button className="btn">{editing ? "Save" : "Send"}</button>
       </div>
     </form>

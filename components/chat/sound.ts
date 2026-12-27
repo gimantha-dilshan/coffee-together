@@ -1,12 +1,25 @@
 let audio: AudioContext | null = null;
 
-/** A short, soft clink. Browsers may refuse before the first click; then it stays silent. */
-export function clink() {
+// Each tone: pitch, start in seconds, loudness.
+const SOUNDS = {
+  /** Two cups touch. */
+  note: [[1180, 0, 0.12], [1770, 0.05, 0.06]],
+  /** Up for hello, down for goodbye. */
+  joined: [[523, 0, 0.13], [784, 0.14, 0.13]],
+  left: [[587, 0, 0.09], [392, 0.14, 0.09]],
+} as const;
+let last = 0;
+
+/** Browsers may refuse before the first click; then it stays silent. */
+export function play(sound: keyof typeof SOUNDS) {
+  // Ten notes at once should not sound like a dropped tray.
+  if (Date.now() - last < 200) return;
+  last = Date.now();
   try {
     audio ??= new AudioContext();
     void audio.resume();
     const start = audio.currentTime;
-    for (const [hz, wait, loud] of [[1180, 0, 0.05], [1770, 0.05, 0.025]]) {
+    for (const [hz, wait, loud] of SOUNDS[sound]) {
       const tone = audio.createOscillator(), volume = audio.createGain();
       tone.frequency.value = hz;
       volume.gain.setValueAtTime(0, start + wait);
@@ -19,12 +32,13 @@ export function clink() {
   } catch {}
 }
 
+/** On, unless this person switched it off. */
 const KEY = "st:sound";
 export function soundOn() {
   try {
-    return localStorage.getItem(KEY) === "on";
+    return localStorage.getItem(KEY) !== "off";
   } catch {
-    return false;
+    return true;
   }
 }
 export function keepSound(on: boolean) {

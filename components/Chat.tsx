@@ -13,7 +13,7 @@ import Note, { clock, type Act, type Open } from "./chat/Note";
 import Panel from "./chat/Panel";
 import { EMPTY_POLL, PollForm } from "./chat/Poll";
 import Sticker from "./chat/Sticker";
-import { clink, keepSound, soundOn } from "./chat/sound";
+import { keepSound, play, soundOn } from "./chat/sound";
 
 const PAUSE = 5 * 60_000;
 const date = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" });
@@ -91,8 +91,15 @@ export default function Chat({ room }: { room: Room }) {
     const m = room.chat.at(-1);
     if (!m || m.id !== p?.id || m.uid === room.me.uid) return;
     setHeard(`${m.name}: ${gist(m)}`);
-    if (noisy.current && (document.hidden || !root.current?.contains(document.activeElement))) clink();
+    if (noisy.current) play("note");
   }), [room]);
+  const coming = room.comings.at(-1);
+  const rung = useRef(coming?.id);
+  useEffect(() => {
+    if (!coming || coming.id === rung.current) return;
+    rung.current = coming.id;
+    if (noisy.current) play(coming.what);
+  }, [coming]);
 
   const toEnd = () => {
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
@@ -290,7 +297,7 @@ export default function Chat({ room }: { room: Room }) {
           setSound(on);
           noisy.current = on;
           keepSound(on);
-          if (on) clink();
+          if (on) play("note");
         }}
       />
 
