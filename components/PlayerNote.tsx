@@ -12,7 +12,7 @@ export default function PlayerNote({ room }: { room: Room }) {
       {note && (
         <p key={note.id} className="paper">
           <span aria-hidden="true"><Cup hue={room.hue(peer?.uid ?? room.me.uid)} size="1.5rem">{[...name][0]?.toUpperCase()}</Cup></span>
-          <span><b>{note.by === room.me.peerId ? "You" : shorten(name, 18)}</b> {actWords(note.act)}</span>
+          <span><b>{note.by === room.me.peerId ? "You" : shorten(name, 18)}</b> {actWords(note.act, room.thing)}</span>
         </p>
       )}
     </div>

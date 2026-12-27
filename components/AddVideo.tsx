@@ -6,12 +6,14 @@ import { readVideoId } from "@/lib/youtube";
 
 type Found = { id: string; title: string; by: string };
 
-export default function AddVideo({ room, search }: { room: Room; search: boolean }) {
+export default function AddVideo({ room, search, song }: { room: Room; search: boolean; song?: boolean }) {
   const [text, setText] = useState("");
   const [say, setSay] = useState("");
   const [busy, setBusy] = useState(false);
   const [found, setFound] = useState<Found[]>([]);
-  const label = room.tv.id ? "Add to up next" : "Play video";
+  const waits = room.tv.id && !room.tv.done;
+  const label = song ? (waits ? "Add song" : "Play song") : waits ? "Add to up next" : "Play video";
+  const hint = song ? "Search a song or paste a YouTube link" : "Search or paste a YouTube link";
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -26,7 +28,7 @@ export default function AddVideo({ room, search }: { room: Room; search: boolean
       setFound([]);
     } else if (!search) setSay("That is not a YouTube link. Copy one from the address bar or the Share button.");
     else {
-      const res = await fetch(`/api/youtube?q=${encodeURIComponent(q)}`).catch(() => null);
+      const res = await fetch(`/api/youtube?q=${encodeURIComponent(q)}${song ? "&music=1" : ""}`).catch(() => null);
       const items: Found[] = res?.ok ? (await res.json()).items : [];
       setFound(items);
       if (!res?.ok) setSay("Search failed. Paste a YouTube link instead.");
@@ -38,7 +40,7 @@ export default function AddVideo({ room, search }: { room: Room; search: boolean
   return (
     <div className="add">
       <form className="line-form" onSubmit={submit}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={search ? "Search or paste a YouTube link" : "Paste a YouTube link"} aria-label={search ? "Search YouTube or paste a link" : "YouTube link"} autoComplete="off" />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={search ? hint : "Paste a YouTube link"} aria-label={search ? "Search YouTube or paste a link" : "YouTube link"} autoComplete="off" />
         <button className="btn" disabled={busy}>{search && text && !readVideoId(text) ? "Search" : label}</button>
       </form>
       {say && <p className="error" role="alert">{say}</p>}

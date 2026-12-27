@@ -8,10 +8,10 @@
 
 /* Rooms you were in: a slip of paper */
 .b-recent { margin: 2rem var(--side) 0; padding: 1.2rem 1.5rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem 3rem; }
-.b-body .b-recent h2 { font-size: 1.4rem; padding-block-start: .6rem; }
+.b-body .b-recent h2 { font-size: 1.4rem; padding-block-start: .6rem; scroll-margin-top: 3rem; } .b-recent :focus-visible { outline-color: var(--ink); }
 .b-recent ul { display: flex; flex-wrap: wrap; gap: 0 2.5rem; }
-.b-recent li { display: flex; gap: .9rem; align-items: center; min-height: 2.75rem; }
-.b-recent a { font-weight: 590; font-size: 1.1rem; } .b-recent .link { min-height: 2.75rem; color: var(--ink-soft); }
+.b-recent li { min-width: 0; display: flex; gap: .9rem; align-items: center; min-height: 2.75rem; }
+.b-recent a { min-width: 0; overflow-wrap: anywhere; font-weight: 590; font-size: 1.1rem; } .b-recent li > :not(a) { flex: none; } .b-recent .link { min-height: 2.75rem; color: var(--ink-soft); }
 
 /* The room, small */
 .b-room { padding: var(--room) var(--side); display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 2.5rem clamp(1.5rem, 5vw, 5rem); align-items: end; scroll-margin-top: 0; }

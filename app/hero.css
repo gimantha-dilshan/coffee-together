@@ -38,6 +38,10 @@
 .h-words h1 span:last-child, .h-act { padding-left: var(--gap); color: var(--day-ink); }
 .h-words > p { max-width: 27ch; font-size: clamp(1rem, 1.35vw, 1.4rem); line-height: 1.4; text-wrap: balance; }
 .h-act { display: flex; flex-wrap: wrap; align-items: center; align-content: start; gap: .3rem 1.4rem; }
+/* People who have a room: going back is the main button, a new room the second one. */
+.h-act[data-back] > .btn { background: #fffdf6; } .h-act[data-back] > .btn:hover:not(:disabled) { background: #fff; } .h-act[data-back] > .btn:active:not(:disabled) { background: #e6eeee; }
+.h-return { flex: 0 0 100%; min-width: 0; display: flex; align-items: center; gap: .3rem 1rem; padding-right: 1rem; } .h-return > a:last-child:not(.btn) { flex: none; }
+.h-hero .h-back { flex: 0 1 auto; min-width: 0; min-height: 3.25rem; padding-inline: 1.2rem; font-size: 1.1rem; } .h-back > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .h-mugs { position: absolute; left: 50%; bottom: var(--foot); width: 0; height: 0; }
 .h-mugs > * { position: absolute; }
@@ -62,6 +66,10 @@
 .h-catch { animation: h-catch .55s 1.2s ease-out; }
 @keyframes h-catch { 0%, 100% { transform: none; } 22% { transform: scale(1.07, .9); } 50% { transform: translateY(-7%) scale(.97, 1.05); } 76% { transform: scale(1.03, .97); } }
 
+/* On a low window the steam reaches this row, so it starts beside it. */
+@media (min-width: 701px) and (min-aspect-ratio: 9/10) and (max-height: 820px) { .h-return { padding-left: calc(var(--m) * .26); } }
+@media (min-width: 701px) and (min-aspect-ratio: 9/10) and (max-height: 640px) { .h-return { gap: .8rem; } .h-hero .h-back { min-height: 2.75rem; padding-inline: 1rem; font-size: 1rem; } }
+
 @media (max-width: 700px), (max-aspect-ratio: 9/10) {
   .h-hero { --m: min(47vw, 34svh); --t: 29svh; --foot: calc(var(--t) * .58); --win: min(40vw, 27svh); --l: 21svh; }
   .h-left { left: -4vw; } .h-right { right: -4vw; }
@@ -73,13 +81,19 @@
   .h-words h1 { font-size: min(8.4vw, 9svh); }
   .h-words { padding-top: 3svh; }
   .h-words > p { max-width: 24ch; font-size: clamp(1rem, 2.6vw, 1.3rem); }
+  .h-return { flex-wrap: wrap; }
 }
+/* No room for four choices above the steam. The form to join is still further down the page. */
+@media (max-width: 520px) and (max-height: 800px), (min-width: 521px) and (max-width: 700px) { .h-act[data-back] > a { display: none; } }
 @media (max-width: 520px) {
   .h-top .logo { white-space: normal; line-height: 1.05; font-size: 1.05rem; width: min-content; }
   .h-top nav { gap: 1rem; } .h-top nav > a[href="#room"] { display: none; }
   .h-act { flex-direction: column; align-items: flex-start; }
   .h-act .btn { padding-inline: 1rem; min-height: 3.25rem; font-size: 1.05rem; }
+  .h-return { flex: none; align-self: stretch; padding-right: .8rem; }
+  .h-hero .h-back { padding: .4rem 1rem; font-size: 1.05rem; white-space: normal; } .h-back > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 }
+@media (max-width: 520px) and (max-height: 660px) { .h-act[data-back] .btn { min-height: 2.75rem; padding-block: .2rem; font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) {
   .h-steam, .h-catch { animation: none; }
   .h-gift { animation: none; opacity: 1; transform: translateX(var(--far)); }

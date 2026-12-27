@@ -7,7 +7,7 @@ import { hasSupabase } from "@/lib/config";
 import { loadIce } from "@/lib/ice";
 import { Mesh } from "@/lib/mesh";
 import { myUid, readRoom, writeName, writeRecent, writeRoom } from "@/lib/me";
-import { Room, type View } from "@/lib/room";
+import { Room, VIEWS, type View } from "@/lib/room";
 import AddVideo from "./AddVideo";
 import Faces, { MyFace, StreamVideo } from "./Faces";
 import Games from "./games/Games";
@@ -16,6 +16,7 @@ import { Mugs } from "./Logo";
 import Player from "./Player";
 import Cheer from "./room/Cheer";
 import Join from "./room/Join";
+import Music from "./room/Music";
 import Pad, { usePad } from "./room/Pad";
 import Screen from "./room/Screen";
 import Seat from "./room/Seat";
@@ -77,11 +78,7 @@ function useRoom(room: Room) {
   return useSyncExternalStore(room.subscribe, room.getVersion, room.getVersion);
 }
 
-const VIEWS: { view: View; label: string }[] = [
-  { view: "watch", label: "Watch" },
-  { view: "screen", label: "Screen" },
-  { view: "games", label: "Games" },
-];
+const LABELS: Record<View, string> = { watch: "Watch", screen: "Screen", music: "Music", games: "Games" };
 
 function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
   useRoom(room);
@@ -125,6 +122,8 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
         <div className="stage-body">
           {view === "games" && <Games room={room} />}
           {view === "screen" && <Screens room={room} mesh={mesh} canShare={canShare} onShare={() => attempt("Screen sharing", () => mesh.startScreen())} />}
+          {view === "music" && <Music room={room} search={search} />}
+          {/* Always in this place, so that the player goes on when the view changes. */}
           <div className="watch" data-empty={!tv.id || undefined}>
             {tv.id && <Player room={room} />}
             {view === "watch" && !tv.id && (
@@ -151,7 +150,7 @@ function Live({ room, mesh, warn, search }: Session & { search: boolean }) {
         <nav className="r-menu paper" aria-label="What the table is doing">
           <Mugs />
           {VIEWS.map((v) => (
-            <button key={v.view} aria-pressed={view === v.view} onClick={() => room.set("view", v.view)}>{v.label}</button>
+            <button key={v} aria-pressed={view === v} onClick={() => room.set("view", v)}>{LABELS[v]}</button>
           ))}
         </nav>
         {!pad.open && (

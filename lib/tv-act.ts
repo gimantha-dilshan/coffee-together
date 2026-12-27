@@ -65,13 +65,13 @@ export function shorten(text: string, max: number): string {
 }
 
 /** The words after the name. */
-export function actWords(act: TvAct): string {
+export function actWords(act: TvAct, thing: "video" | "song" = "video"): string {
   switch (act.kind) {
     case "play": return "pressed play";
     case "pause": return "paused";
     case "seek": return `${act.pos < act.from ? "went back" : "skipped"} to ${clockLabel(act.pos)}`;
     case "rate": return `set the speed to ${Number(act.rate.toFixed(2))}x`;
-    case "start": return `started ${shorten(act.title, 40) || "a video"}`;
-    case "next": return `went to the next video${act.title.trim() ? `: ${shorten(act.title, 40)}` : ""}`;
+    case "start": return `started ${shorten(act.title, 40) || `a ${thing}`}`;
+    case "next": return `went to the next ${thing}${act.title.trim() ? `: ${shorten(act.title, 40)}` : ""}`;
   }
 }

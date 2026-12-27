@@ -1,6 +1,6 @@
 import { Account } from "@/components/Account";
 import Logo from "@/components/Logo";
-import { StartButton } from "@/components/Start";
+import HeroAct from "./HeroAct";
 import HeroMugs from "./HeroMugs";
 
 /** Night city. Same frame as Morning, so the two walls answer each other. */
@@ -82,7 +82,7 @@ export default function Hero() {
       <div className="h-words">
         <h1><span>Far apart, </span><span>same table</span></h1>
         <p>Watch YouTube, talk, chat and play small games in one shared room.</p>
-        <div className="h-act"><StartButton /><a href="#join">Join with a link</a></div>
+        <HeroAct />
       </div>
       <HeroMugs />
     </section>

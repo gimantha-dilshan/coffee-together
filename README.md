@@ -1,8 +1,8 @@
 # Coffee Together
 
-A shared room for couples and friends: YouTube in sync, screen share, voice,
-chat, and eight small games (Same pick, Know me, Truth or dare, Sketch and
-guess, Four in a row, Memory, Dots and boxes, Chess).
+A shared room for couples and friends: YouTube in sync, a record player for
+music, screen share, voice, chat, and eight small games (Same pick, Know me,
+Truth or dare, Sketch and guess, Four in a row, Memory, Dots and boxes, Chess).
 
 ## Try it now
 

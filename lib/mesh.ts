@@ -1,7 +1,7 @@
 import { STUN, type IceServer } from "./ice.ts";
 import { randomId } from "./code.ts";
 import { choppy, orderCodecs, tooMuchWork, wantStereo, type Work } from "./share.ts";
-import type { Room } from "./room.ts";
+import type { Room, View } from "./room.ts";
 
 type Signal = {
   to: string;
@@ -38,6 +38,8 @@ const PATIENCE = 12_000;
 export class Mesh {
   voice: MediaStream;
   screen: MediaStream | null = null;
+  /** Where the room goes when the sharing ends. */
+  private before: View = "watch";
   private room: Room;
   private ice: IceServer[];
   private loadIce: () => Promise<IceServer[]>;
@@ -124,6 +126,7 @@ export class Mesh {
     this.watchStrain();
     if (this.room.tv.playing) this.room.setTv({ playing: false });
     this.publish();
+    if (this.room.view !== "screen") this.before = this.room.view;
     this.room.set("view", "screen");
   }
 
@@ -135,7 +138,7 @@ export class Mesh {
     for (const track of stream.getTracks()) this.remove(stream, track);
     this.publish();
     const others = this.room.peers.some((p) => p.peerId !== this.room.me.peerId && this.room.media(p.peerId)?.screen);
-    if (!others && this.room.view === "screen") this.room.set("view", "watch");
+    if (!others && this.room.view === "screen") this.room.set("view", this.before);
   }
 
   private publish() {
