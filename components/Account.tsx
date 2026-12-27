@@ -1,14 +1,19 @@
 "use client";
-import { Show, SignInButton, UserButton, useUser } from "@clerk/nextjs";
+import { Show, UserButton, useUser } from "@clerk/nextjs";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { hasClerk } from "@/lib/config";
 
 export function Account() {
+  // From a room, come back to that room. It is always a path on this site.
+  const path = usePathname();
+  const back = path.startsWith("/room/") ? `?redirect_url=${encodeURIComponent(path)}` : "";
   if (!hasClerk) return null;
   return (
     <>
       <Show when="signed-out">
-        <SignInButton mode="modal"><button className="link">Sign in</button></SignInButton>
+        <Link href={`/sign-in${back}`} className="link">Sign in</Link>
       </Show>
       <Show when="signed-in"><UserButton /></Show>
     </>

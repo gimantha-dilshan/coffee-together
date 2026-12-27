@@ -1,0 +1,90 @@
+/* Notes passed over the table. Yours are on brown slips to the right, theirs on white slips to the left, each in its own pen colour. */
+.c-chat { container: c-chat / size; position: relative; flex: 1; min-height: 0; min-width: 0; width: 100%; display: flex; flex-direction: column; line-height: 1.45; }
+.c-chat p, .c-panel p { margin: 0; }
+.c-hint { color: var(--ink-soft); font-size: .9rem; }
+.c-icon { display: grid; place-content: center; flex: none; width: 2.75rem; height: 2.75rem; color: var(--ink); }
+.c-icon:hover:not(:disabled) { background: var(--paper-2); } .c-icon:disabled { opacity: .4; }
+.c-icon[aria-expanded="true"], .c-icon[aria-expanded="true"]:hover { background: var(--ink); color: var(--paper); }
+
+.c-pin { flex: none; display: flex; align-items: center; gap: .4rem; padding-inline: .9rem .15rem; background: var(--paper-2); } .c-pin > .icon { width: 1.1rem; height: 1.1rem; }
+.c-pin-text { flex: 1; min-width: 0; min-height: 2.75rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; } .c-pin-text:hover { text-decoration: underline; } .c-pin-text b { font-weight: 630; margin-inline-end: .3em; } .c-pin .c-icon:hover { background: var(--paper-line); }
+
+.c-scroll { position: relative; flex: 1; min-height: 0; display: flex; }
+.c-chat .c-msgs { flex: 1; min-width: 0; min-height: 0; margin: 0; padding: .9rem .9rem 1.1rem; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--paper-line) transparent; }
+.c-msgs:focus-visible { outline-offset: -3px; }
+.c-chat .c-new { position: absolute; bottom: .5rem; left: 50%; translate: -50%; gap: .4rem; }
+.c-empty { min-height: 100%; display: grid; align-content: center; justify-items: center; gap: .3rem; text-align: center; } .c-empty .c-sticker { width: 7.5rem; } .c-empty p { max-width: 28ch; }
+
+.c-group { --slip: #fff; --pen: color-mix(in srgb, var(--hue-ink) 72%, var(--ink)); margin-block-start: 1.15rem; padding-inline-end: 2.2rem; } .c-group:first-child { margin-block-start: 0; }
+.c-group[data-mine] { --slip: var(--paper-2); padding-inline: 2.2rem 0; }
+.c-day { margin: 0 0 .8rem; text-align: center; font-size: .9rem; font-weight: 590; color: var(--ink-soft); } .c-group .c-day { margin-inline-end: -2.2rem; } .c-group[data-mine] .c-day { margin-inline: -2.2rem 0; }
+.c-group:not(:first-child) .c-day { margin-block-start: 1.6rem; }
+.c-head { display: flex; align-items: center; gap: .55rem; margin-block-end: .3rem; } .c-head b { color: var(--hue-ink); font-weight: 630; } .c-head time { color: var(--ink-soft); font-size: .85rem; } .c-head .cup { margin-inline-end: .2rem; }
+.c-group[data-mine] .c-head { justify-content: flex-end; }
+.c-slip { position: relative; padding: .55rem .8rem .5rem; background: var(--slip); box-shadow: 0 0 0 1px var(--paper-2); }
+.c-group[data-mine] .c-slip { box-shadow: none; }
+.c-slip::after { content: ""; position: absolute; inset: 100% 0 auto; height: 5px; background: conic-gradient(from -45deg at bottom, var(--slip) 90deg, #0000 0) 50% / 10px 5px; }
+.c-note { position: relative; padding-block: .14rem; margin-inline: -.8rem; padding-inline: .8rem; } .c-note:focus { outline: none; }
+.c-note[data-lit] { animation: c-lit 1.8s; } @keyframes c-lit { from, 50% { background: #ffe39a; } }
+.c-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--pen); } .c-text small { display: inline; color: var(--ink-soft); font-size: .82rem; }
+.c-big { font-size: 2.6rem; line-height: 1.25; } .c-big small { display: inline; color: var(--ink-soft); font-size: .82rem; }
+.c-chip { background: var(--paper); color: var(--ink); padding: .1em .4em; margin-inline: .1em; font-weight: 590; text-decoration: underline; text-underline-offset: .2em; box-shadow: inset 0 0 0 1px var(--paper-line); } .c-chip:hover { background: var(--lamp); }
+.c-sticker { display: block; width: 9rem; height: auto; }
+.c-doodle { display: block; width: 100%; height: auto; }
+.c-note + .c-note:has(> :is(.c-sticker, .c-doodle, .c-poll)), .c-note:has(> :is(.c-sticker, .c-doodle, .c-poll)) + .c-note { margin-block-start: .55rem; }
+.c-re { display: block; width: 100%; padding: .15rem 0 .15rem .6rem; border-inline-start: 3px solid var(--paper-line); background: none; text-align: start; font-size: .9rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .c-re:not(:disabled):hover { color: var(--ink); border-color: var(--ink); } .c-re:disabled { cursor: default; }
+
+.c-tools { position: absolute; z-index: 1; top: -.95rem; right: .3rem; display: flex; background: var(--ink); color: var(--paper); opacity: 0; } .c-tools button { display: grid; place-content: center; width: 2.2rem; height: 2rem; } .c-tools button:hover, .c-tools [aria-expanded="true"] { background: var(--coffee); } .c-tools .icon { width: 1.15rem; height: 1.15rem; }
+.c-tools button:focus-visible { outline-color: var(--lamp); outline-offset: -2px; }
+.c-note:hover .c-tools, .c-tools:focus-within, .c-note[data-open] .c-tools { opacity: 1; }
+.c-strip { display: flex; margin: .35rem -.4rem .2rem; background: var(--paper); box-shadow: inset 0 0 0 1px var(--paper-line); } .c-strip button { flex: 1; min-width: 0; min-height: 2.75rem; display: flex; align-items: center; justify-content: center; font-size: 1.35rem; line-height: 1; } .c-strip button:hover { background: var(--paper-line); } .c-strip [aria-pressed="true"] { background: var(--lamp); }
+.c-strip-words { flex-wrap: wrap; } .c-strip-words button { flex: 1 1 auto; gap: .4rem; padding-inline: .6rem; font-size: .95rem; font-weight: 590; } .c-strip-words .icon { width: 1.1rem; height: 1.1rem; } .c-strip [data-bad] { color: var(--bad-ink); }
+.c-hearts { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-block: .3rem .15rem; font-size: .88rem; }
+.c-hearts .msg-hearts { display: flex; flex-wrap: wrap; gap: .3rem; min-width: 0; }
+.c-hearts .msg-hearts button { display: flex; align-items: center; gap: .35rem; margin: 0; min-height: 2rem; padding: .1rem .55rem; background: var(--paper); color: var(--ink); text-align: start; box-shadow: inset 0 0 0 1px var(--paper-line); overflow-wrap: anywhere; } .c-hearts .msg-hearts button:hover { box-shadow: inset 0 0 0 1px var(--ink); } .c-hearts .msg-hearts [aria-pressed="true"] { background: #ffe9ae; } .c-hearts i { font-style: normal; font-size: 1.05rem; line-height: 1; }
+.c-who { min-height: 2rem; padding-inline: .3rem; text-decoration: underline; text-underline-offset: .2em; } .c-hearts ul { flex: 1 0 100%; }
+
+.c-poll { display: grid; gap: .35rem; padding-block: .1rem .2rem; } .c-poll-q { font-weight: 630; color: var(--pen); overflow-wrap: anywhere; }
+.c-poll button { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 2.75rem; padding: .35rem .7rem; background: var(--paper); text-align: start; box-shadow: inset 0 0 0 1px var(--paper-line); } .c-poll button:hover { box-shadow: inset 0 0 0 1px var(--ink); } .c-poll button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
+.c-poll button i { position: absolute; inset: 0 auto 0 0; background: #ffdf8d; transition: width .25s; } .c-poll button span, .c-poll button b { position: relative; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; } .c-poll button small { display: block; font-size: .82rem; color: var(--ink-soft); } .c-poll button b { font-weight: 630; }
+
+.c-typing { flex: none; min-height: 1.5rem; padding-inline: .9rem; font-size: .9rem; color: var(--ink-soft); }
+.c-composer { flex: none; margin: 0 .9rem .9rem; background: #fff; box-shadow: 0 0 0 1px #8d7a60; } .c-composer:focus-within { box-shadow: 0 0 0 2px var(--ink); }
+.c-composer .c-bar { display: flex; align-items: center; padding-inline-start: .8rem; background: var(--paper-2); font-size: .92rem; } .c-bar span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .c-bar .c-icon:hover { background: var(--paper-line); }
+.c-chat .c-composer .c-field { display: block; width: 100%; min-height: 2.75rem; max-height: 8.5rem; padding: .65rem .8rem .35rem; border: 0; background: none; resize: none; field-sizing: content; line-height: 1.4; overflow-y: auto; } .c-chat .c-composer .c-field:focus-visible { outline: none; } .c-chat .c-field::placeholder { color: var(--ink-soft); }
+.c-row { display: flex; align-items: center; } .c-row .c-bell { margin-inline: auto .4rem; } .c-row .c-icon { width: 2.6rem; } .c-row .btn { padding-inline: .9rem; } .c-composer .btn:focus-visible { outline-color: var(--ink); outline-offset: -4px; }
+
+.c-panel { position: fixed; inset: auto auto var(--y) var(--x); width: var(--w); height: auto; max-width: none; max-height: min(26rem, var(--h)); margin: 0; padding: 0; border: 0; overflow: auto; color: var(--ink); box-shadow: 0 0 0 1px #8d7a60, 0 -.35rem 0 0 var(--paper-line); } .c-panel:focus { outline: none; } .c-panel:popover-open { display: flex; flex-direction: column; }
+.c-panel-head { display: flex; align-items: center; justify-content: space-between; padding: .3rem .3rem 0 .9rem; } .c-panel h2 { font-size: 1.1rem; }
+.c-stickers { display: grid; grid-template-columns: repeat(5, 1fr); padding: .3rem .6rem .7rem; } .c-stickers button { padding: .45rem .3rem; } .c-stickers button:hover { background: var(--paper-2); } .c-stickers .c-sticker { width: 100%; }
+.c-pad { display: grid; gap: .5rem; padding: .3rem .9rem .9rem; } .c-pad-paper { display: block; width: 100%; background: #fff; box-shadow: inset 0 0 0 1px #8d7a60; cursor: crosshair; touch-action: none; } .c-pad-tools, .c-pad-tools > div { display: flex; align-items: center; } .c-pad-tools .btn { margin-inline-start: auto; }
+.c-ink { width: 1.35rem; height: 1.35rem; border-radius: 50%; background: currentColor; } .c-icon[aria-pressed="true"] .c-ink { outline: 2px solid var(--ink); outline-offset: 3px; }
+.c-poll-form input:focus-visible { outline-offset: -2px; } .c-poll-form { display: grid; gap: .55rem; padding: .3rem .9rem .9rem; } .c-poll-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .c-poll-foot .link { min-height: 2.75rem; }
+
+.c-picker { display: flex; flex-direction: column; width: 100%; min-height: 0; height: min(22.5rem, 70dvh); color: var(--ink); text-align: start; } .c-picker:focus { outline: none; } .c-panel .c-picker { flex: 0 1 22.5rem; height: 22.5rem; }
+.c-picker-top { flex: none; display: flex; gap: .3rem; padding: .5rem .5rem .2rem; } .c-picker-top .c-search { flex: 1; } .c-picker-top .c-search:focus-visible { outline-offset: -2px; } .c-tone { flex: none; width: 2.75rem; height: 2.75rem; font-size: 1.35rem; } .c-tone:hover, .c-tone[aria-expanded="true"] { background: var(--paper-2); }
+.c-tabs { flex: none; display: flex; padding-inline: .3rem; } .c-tabs button { flex: 1; min-width: 0; height: 2.75rem; font-size: 1.2rem; line-height: 1; } .c-tabs button:hover { background: var(--paper-2); } .c-tabs [aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--ink); }
+.c-list { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 0 .3rem .5rem; scrollbar-width: thin; scrollbar-color: var(--paper-line) transparent; } .c-list section { content-visibility: auto; contain-intrinsic-size: auto 40rem; } .c-list h3 { margin: 0; padding: .5rem .35rem .2rem; font-size: .9rem; font-weight: 590; color: var(--ink-soft); } .c-list > .c-hint { padding: 1rem .5rem; }
+.c-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.6rem, 1fr)); } .c-grid button { height: 2.75rem; font-size: 1.55rem; line-height: 1; } .c-grid button:hover { background: var(--paper-2); } .c-grid button:focus-visible { outline-offset: -3px; background: var(--paper-2); }
+
+.c-row .c-less { display: none; }
+/* A short sheet, as on phones: writing takes one line, and the other tools wait behind the plus. */
+@container c-chat (max-height: 24rem) {
+  .c-typing { min-height: .5rem; } .c-chat .c-msgs { padding-block-start: .6rem; }
+  .c-composer { display: flex; flex-wrap: wrap; align-items: flex-end; } .c-bar { flex: 1 0 100%; } .c-chat .c-composer .c-field { flex: 1 1 0; width: 0; padding-block: .65rem; max-height: 6rem; }
+  .c-row .c-less { display: grid; }
+  .c-composer:not([data-all]) .c-row > .c-icon:not(:first-child, .c-less) { display: none; }
+  .c-composer[data-all] .c-field { flex-basis: 100%; } .c-composer[data-all] .c-row { flex: 1 0 100%; }
+}
+
+@media (hover: none) {
+  /* The newest note keeps its tools in view, the others show them on a tap. */
+  .c-tools { position: static; width: fit-content; margin: .1rem 0 -.3rem -.75rem; opacity: 1; background: none; color: var(--ink-soft); } .c-tools button { width: 2.75rem; height: 2.75rem; } .c-tools button:hover { background: none; } .c-tools [aria-expanded="true"] { background: none; color: var(--ink); }
+  .c-note:not([data-open]) .c-tools:not(:focus-within) { display: none; } .c-group:last-child .c-note:last-child .c-tools { display: flex !important; }
+  .c-hearts .msg-hearts button, .c-who { min-height: 2.75rem; }
+}
+@media (max-width: 860px) {
+  .c-panel { inset: auto 0 0; width: 100%; max-height: 80dvh; padding-block-end: env(safe-area-inset-bottom); }
+  .c-composer { margin: 0 .6rem .6rem; } .c-chat .c-msgs { padding-inline: .7rem; }
+}
+@media (max-width: 340px) { .c-row .c-icon { width: 2.4rem; } .c-row .btn { padding-inline: .7rem; } }

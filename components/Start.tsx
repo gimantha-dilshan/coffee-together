@@ -20,7 +20,7 @@ export function JoinForm() {
   const [error, setError] = useState("");
   return (
     <form
-      className="join-form"
+      className="join-form b-join-form"
       onSubmit={(e) => {
         e.preventDefault();
         const code = readRoomCode(text);
@@ -52,7 +52,7 @@ export function RecentRooms() {
   }, []);
   if (!rooms.length) return null;
   return (
-    <section className="recent" aria-labelledby="recent">
+    <section className="recent b-recent paper" aria-labelledby="recent">
       <h2 id="recent">Your rooms</h2>
       <ul>
         {rooms.map((r) => (

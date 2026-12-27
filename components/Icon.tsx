@@ -8,6 +8,11 @@ const PATHS = {
   reply: "M9 6 4 11l5 5M4 11h10a6 6 0 0 1 6 6v2",
   close: "M5 5l14 14M19 5 5 19",
   play: "M7 4v16l13-8z",
+  plus: "M12 4v16M4 12h16",
+  link: "M10 14l4-4M8.5 11 5 14.5A3.2 3.2 0 0 0 9.5 19L13 15.5M11 8.5 14.5 5A3.2 3.2 0 0 1 19 9.5L15.5 13",
+  chat: "M4 5h16v11h-9l-4 4v-4H4z",
+  aside: "M20 4v16M4 12h11M10.5 7l5 5-5 5",
+  leave: "M14 4H5v16h9M10 12h11M17 8l4 4-4 4",
 } as const;
 
 export type IconName = keyof typeof PATHS;

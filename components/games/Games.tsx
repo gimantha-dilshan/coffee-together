@@ -8,6 +8,7 @@ import {
   type ChessGame, type Four, type Game, type Match, type Pick, type Seat,
 } from "@/lib/games";
 import FourBoard from "./FourBoard";
+import GameArt from "./GameArt";
 import Sketch from "./Sketch";
 
 const MENU: { kind: Game["kind"]; name: string; about: string }[] = [
@@ -48,8 +49,8 @@ export default function Games({ room }: { room: Room }) {
           {MENU.map((g) => (
             <li key={g.kind}>
               <button onClick={() => start(g.kind)}>
-                <strong>{g.name}</strong>
-                <span>{g.about}</span>
+                <GameArt kind={g.kind} />
+                <span><strong>{g.name}</strong>{g.about}</span>
               </button>
             </li>
           ))}
@@ -58,7 +59,7 @@ export default function Games({ room }: { room: Room }) {
     );
   }
   return (
-    <div className="game">
+    <div className="game" data-kind={game.kind}>
       <header className="game-head">
         <h2>{MENU.find((g) => g.kind === game.kind)?.name}</h2>
         <button className="link" onClick={() => room.set("game", null)}>Choose another game</button>
@@ -113,11 +114,11 @@ function FourGame({ room, game }: { room: Room; game: Four }) {
   return (
     <>
       <Seats room={room} game={game} turn={over ? null : turn} />
-      <FourBoard cells={game.cells} last={game.last} disabled={!myTurn} onDrop={(cells, last) => room.set("game", { ...game, cells, last })} />
+      <div className="r-board"><FourBoard cells={game.cells} last={game.last} disabled={!myTurn} onDrop={(cells, last) => room.set("game", { ...game, cells, last })} /></div>
       <p className="game-say" role="status">
         {winner ? `${winner} wins.` : full ? "Board full. It's a draw." : myTurn ? "Your turn." : `Waiting for ${game.seats[turn]?.name ?? PLAYER_NAMES.four[turn]}.`}
       </p>
-      {over && <button className="btn" onClick={() => rematch(room, game)}>Play again</button>}
+      {over && <button className="btn r-act" onClick={() => rematch(room, game)}>Play again</button>}
     </>
   );
 }
@@ -159,7 +160,7 @@ function ChessBoard({ room, game }: { room: Room; game: ChessGame }) {
   return (
     <>
       <Seats room={room} game={game} turn={over ? null : turn} />
-      <div className="chess">
+      <div className="r-board"><div className="chess">
         {ranks.flatMap((r) =>
           files.map((f) => {
             const sq = (f + r) as Square;
@@ -181,11 +182,11 @@ function ChessBoard({ room, game }: { room: Room; game: ChessGame }) {
             );
           }),
         )}
-      </div>
+      </div></div>
       <p className="game-say" role="status">
         {chess.isCheckmate() ? `Checkmate. ${nameOf(1 - turn)} wins.` : over ? "It's a draw." : `${chess.isCheck() ? "Check. " : ""}${myTurn ? "Your turn." : `Waiting for ${nameOf(turn)}.`}`}
       </p>
-      {over && <button className="btn" onClick={() => rematch(room, game)}>Play again</button>}
+      {over && <button className="btn r-act" onClick={() => rematch(room, game)}>Play again</button>}
     </>
   );
 }
@@ -210,6 +211,7 @@ function MatchGame({ room, game }: { room: Room; game: Match }) {
         {([0, 1] as const).map((i) => (
           <button
             key={i}
+            className="paper"
             aria-pressed={mine === i}
             disabled={open}
             onClick={() => room.set(`pick:${room.me.uid}`, { gid: game.gid, round: game.round, choice: i } satisfies Pick)}
@@ -227,8 +229,10 @@ function MatchGame({ room, game }: { room: Room; game: Match }) {
           : mine === null ? "Pick one. Nobody sees it until everyone has chosen."
           : `Waiting for ${waiting.map((p) => p.name).join(", ")}.`}
       </p>
-      {open && <button className="btn" onClick={next}>Next question</button>}
-      {game.done > 0 && <p className="quiet">Same pick on {game.same} of {game.done} so far.</p>}
+      <div className="r-act">
+        {open && <button className="btn" onClick={next}>Next question</button>}
+        {game.done > 0 && <p className="quiet">Same pick on {game.same} of {game.done} so far.</p>}
+      </div>
     </div>
   );
 }

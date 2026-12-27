@@ -2,6 +2,14 @@ import type { Bus, OpenBus, Peer, Status } from "./bus.ts";
 import { randomId } from "./code.ts";
 import { isVideoId } from "./youtube.ts";
 import type { Game } from "./games.ts";
+import {
+  addVote, bytes, cleanDoodle, cleanMessage, cleanPoll, isId, isText, KEEP, MAX_TEXT, mergeMessage, newest, setHeart,
+  type Line, type Message, type Quote,
+} from "./chat.ts";
+import { isEmoji } from "./emoji.ts";
+import { isSticker, type StickerId } from "./stickers.ts";
+
+export { MAX_TEXT, type Message } from "./chat.ts";
 
 // Shared state is a set of named slices. Each write bumps the slice's
 // revision; the newest revision wins everywhere, ties go to the higher
@@ -21,23 +29,17 @@ export type Tv = {
 };
 export type View = "watch" | "screen" | "games";
 export type Media = { mic: boolean; cam: boolean; stream: string; screen: string | null };
-export type Message = {
-  id: string;
-  uid: string;
-  name: string;
-  text: string;
-  at: number;
-  re?: { name: string; text: string };
-  hearts: Record<string, string[]>;
-};
 export type Stroke = { id: string; color: string; size: number; pts: number[] };
 export type Guess = { id: string; uid: string; name: string; text: string; right: boolean };
 export type Cheer = { id: string; emoji: string; x: number };
 
 export const EMPTY_TV: Tv = { id: null, title: "", playing: false, pos: 0, at: 0, rate: 1, queue: [] };
+/** The quick set. Any other emoji works too. */
 export const REACTIONS = ["❤️", "😂", "😮", "😢", "👏", "🔥"];
-export const MAX_TEXT = 1000;
-const KEEP = 200;
+// A broadcast may be 256 KB at most, so what a late joiner gets stays well below.
+const STATE_BYTES = 200_000;
+const CHAT_BYTES = 120_000;
+const INK_BYTES = 80_000;
 
 export function tvPosition(tv: Tv, at: number): number {
   return tv.playing ? Math.max(0, tv.pos + ((at - tv.at) / 1000) * tv.rate) : tv.pos;
@@ -45,20 +47,6 @@ export function tvPosition(tv: Tv, at: number): number {
 
 export const newer = (a: Slice, b: Slice | undefined) =>
   !b || a.rev > b.rev || (a.rev === b.rev && a.by > b.by);
-
-const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
-
-function cleanMessage(m: any): Message | null {
-  if (!m || !isText(m.id, 40) || !isText(m.uid, 40) || !isText(m.name, 40)) return null;
-  if (!isText(m.text, MAX_TEXT) || !Number.isFinite(m.at)) return null;
-  const hearts: Message["hearts"] = {};
-  for (const emoji of REACTIONS) {
-    const who = m.hearts?.[emoji];
-    if (Array.isArray(who) && who.length) hearts[emoji] = who.filter((u) => isText(u, 40)).slice(0, 50);
-  }
-  const re = m.re && isText(m.re.name, 40) && isText(m.re.text, MAX_TEXT) ? { name: m.re.name, text: m.re.text } : undefined;
-  return { id: m.id, uid: m.uid, name: m.name, text: m.text, at: m.at, re, hearts };
-}
 
 function cleanSlice(key: string, s: any): Slice | null {
   if (!s || !Number.isSafeInteger(s.rev) || typeof s.by !== "string" || key.length > 60) return null;
@@ -68,10 +56,13 @@ function cleanSlice(key: string, s: any): Slice | null {
     if (![tv.pos, tv.at, tv.rate].every(Number.isFinite)) return null;
     if (!tv.queue.every((q: any) => q && isVideoId(q.id))) return null;
   }
+  if (key === "pin" && s.v !== null && !isId(s.v)) return null;
+  if (key.startsWith("name:") && !isText(s.v, 40)) return null;
+  if (key.startsWith("hue:") && !(Number.isSafeInteger(s.v) && s.v >= 0)) return null;
   return { rev: s.rev, by: s.by, v: s.v };
 }
 
-type Saved = { chat: Message[]; tv: Tv | null };
+type Saved = { chat: Message[]; tv: Tv | null; pin?: string | null };
 export type Options = {
   open: OpenBus;
   now: () => number;
@@ -119,7 +110,7 @@ export class Room {
       },
       status: (status) => {
         this.status = status;
-        if (status === "open") this.askForState(saved?.tv ?? null);
+        if (status === "open") this.askForState(saved ?? null);
         this.changed();
       },
     });
@@ -202,25 +193,73 @@ export class Room {
   }
 
   // Chat
-  say(text: string, re?: Message["re"]) {
-    const body = text.trim().slice(0, MAX_TEXT);
-    if (!body) return;
+  private post(part: Partial<Message>, re?: Quote) {
     const msg: Message = {
-      id: randomId(12), uid: this.me.uid, name: this.me.name, text: body, at: this.opts.now(), re, hearts: {},
+      id: randomId(12), uid: this.me.uid, name: this.me.name, text: "", at: this.opts.now(), re, hearts: {}, ...part,
     };
-    this.mergeChat([msg]);
+    this.addNew(msg);
     this.send("chat", msg);
     this.lastTyping = 0;
     this.persist();
     this.changed();
   }
-  react(id: string, emoji: string) {
-    const msg = this.chat.find((m) => m.id === id);
-    if (!msg) return;
-    const change = { id, emoji, uid: this.me.uid, on: !msg.hearts[emoji]?.includes(this.me.uid) };
-    this.applyReaction(change);
-    this.send("react", change);
+  say(text: string, re?: Quote) {
+    const body = text.trim().slice(0, MAX_TEXT);
+    if (body) this.post({ text: body }, re);
+  }
+  stick(sticker: StickerId, re?: Quote) {
+    if (isSticker(sticker)) this.post({ sticker }, re);
+  }
+  draw(lines: Line[], re?: Quote) {
+    const doodle = cleanDoodle(lines);
+    if (doodle) this.post({ doodle }, re);
+  }
+  ask(q: string, options: string[]) {
+    const poll = cleanPoll({ q: q.trim(), options: options.map((o) => o.trim()).filter(Boolean) });
+    if (poll) this.post({ poll });
+  }
+  note(id: string) {
+    return this.chat.find((m) => m.id === id);
+  }
+  /** Changes a note here and tells the others. Only your own notes can be changed or deleted. */
+  private act(name: "react" | "edit" | "delete" | "vote", change: object) {
+    this.applyToChat(name, change);
+    this.send(name, change);
     this.persist();
+    this.changed();
+  }
+  react(id: string, emoji: string) {
+    const msg = this.note(id);
+    if (msg && isEmoji(emoji)) this.act("react", { id, emoji, uid: this.me.uid, on: !msg.hearts[emoji]?.includes(this.me.uid) });
+  }
+  edit(id: string, text: string) {
+    const msg = this.note(id);
+    const body = text.trim().slice(0, MAX_TEXT);
+    if (msg?.uid !== this.me.uid || !body || body === msg.text) return;
+    this.act("edit", { id, uid: this.me.uid, text: body, ed: (msg.ed ?? 0) + 1 });
+  }
+  remove(id: string) {
+    if (this.note(id)?.uid !== this.me.uid) return;
+    if (this.get("pin") === id) this.pin(null);
+    this.act("delete", { id, uid: this.me.uid });
+  }
+  /** Each person sends only their own vote, so votes at the same moment all count. */
+  vote(id: string, pick: number) {
+    const mine = this.note(id)?.poll?.votes[this.me.uid];
+    this.act("vote", { id, uid: this.me.uid, pick: mine?.pick === pick ? -1 : pick, n: (mine?.n ?? 0) + 1 });
+  }
+  pin(id: string | null) {
+    this.set("pin", id);
+    this.persist();
+  }
+  get pinned(): Message | null {
+    const m = this.note(this.get<string>("pin") ?? "");
+    return m && !m.gone ? m : null;
+  }
+  nameOf(uid: string): string {
+    if (uid === this.me.uid) return this.me.name;
+    return this.peers.find((p) => p.uid === uid)?.name ?? this.get<string>(`name:${uid}`)
+      ?? this.chat.findLast((m) => m.uid === uid)?.name ?? "Someone";
   }
   noteTyping() {
     const t = Date.now();
@@ -229,6 +268,7 @@ export class Room {
     this.send("typing", { uid: this.me.uid, name: this.me.name });
   }
   cheer(emoji: string) {
+    if (!isEmoji(emoji)) return;
     const c: Cheer = { id: randomId(8), emoji, x: Math.random() };
     this.addCheer(c);
     this.send("cheer", c);
@@ -258,7 +298,7 @@ export class Room {
     this.timers.add(t);
   }
 
-  private askForState(savedTv: Tv | null) {
+  private askForState(saved: Saved | null) {
     const wait = this.opts.wait ?? 1500;
     this.send("hello", { peerId: this.me.peerId, all: false });
     if (this.synced) return; // a reconnect: we still hold our own copy
@@ -268,9 +308,10 @@ export class Room {
     this.after(wait, () => {
       if (this.synced) return;
       // Nobody answered, so pick up where this device left off.
-      if (!this.slices.has("tv") && cleanSlice("tv", { rev: 1, by: "", v: savedTv })) {
-        this.set("tv", { ...savedTv, playing: false });
+      if (!this.slices.has("tv") && cleanSlice("tv", { rev: 1, by: "", v: saved?.tv })) {
+        this.set("tv", { ...saved!.tv, playing: false });
       }
+      if (!this.slices.has("pin") && isId(saved?.pin)) this.set("pin", saved.pin);
       this.finishSync();
     });
   }
@@ -278,6 +319,7 @@ export class Room {
   private finishSync() {
     this.synced = true;
     this.pickHue();
+    if (this.get(`name:${this.me.uid}`) !== this.me.name) this.set(`name:${this.me.uid}`, this.me.name);
     this.changed();
   }
 
@@ -299,12 +341,11 @@ export class Room {
         if (!this.synced || typeof p?.peerId !== "string") break;
         const oldest = this.peers.find((x) => x.peerId !== p.peerId);
         if (!p.all && oldest?.peerId !== this.me.peerId) break;
-        this.send("state", {
-          to: p.peerId,
-          slices: [...this.slices],
-          chat: this.chat.slice(-60),
-          ink: this.ink,
-        });
+        const slices = [...this.slices];
+        const ink = newest(this.ink, INK_BYTES);
+        const room = STATE_BYTES - bytes([slices, ink]);
+        const chat = newest(this.chat, Math.min(CHAT_BYTES, room), this.pinned ?? undefined);
+        this.send("state", { to: p.peerId, slices, chat, ink });
         break;
       }
       case "state": {
@@ -333,12 +374,16 @@ export class Room {
         break;
       }
       case "chat":
-        this.mergeChat([p]);
+        this.addNew(p);
         this.typing.delete(p?.uid);
         this.persist();
         break;
       case "react":
-        this.applyReaction(p);
+      case "edit":
+      case "delete":
+      case "vote":
+        this.applyToChat(name, p);
+        this.persist();
         break;
       case "typing": {
         if (!isText(p?.uid, 40) || !isText(p?.name, 40)) break;
@@ -353,7 +398,7 @@ export class Room {
         break;
       }
       case "cheer":
-        if (isText(p?.id, 40) && REACTIONS.includes(p.emoji) && Number.isFinite(p.x)) this.addCheer(p);
+        if (isText(p?.id, 40) && isEmoji(p.emoji) && p.x >= 0 && p.x <= 1) this.addCheer({ id: p.id, emoji: p.emoji, x: p.x });
         break;
       case "ink":
         this.mergeInk(p);
@@ -370,23 +415,39 @@ export class Room {
     if (name !== "sig") this.changed();
   }
 
-  private mergeChat(incoming: unknown[]) {
-    const byId = new Map(this.chat.map((m) => [m.id, m]));
-    for (const raw of incoming) {
-      const m = cleanMessage(raw);
-      if (m) byId.set(m.id, m);
-    }
-    this.chat = [...byId.values()].sort((a, b) => a.at - b.at).slice(-KEEP);
+  /** A note that was just written. It cannot replace one we have, or arrive with reactions and votes. */
+  private addNew(raw: any) {
+    const m = cleanMessage(raw, this.opts.now());
+    if (!m || m.gone || this.note(m.id)) return;
+    this.mergeChat([{ ...m, ed: undefined, hearts: {}, poll: m.poll && { ...m.poll, votes: {} } }]);
   }
 
-  private applyReaction(p: any) {
-    if (!REACTIONS.includes(p?.emoji) || !isText(p.uid, 40)) return;
+  /** History from this device or from someone in the room. */
+  private mergeChat(incoming: unknown[]) {
+    const byId = new Map(this.chat.map((m) => [m.id, m]));
+    for (const raw of incoming.slice(-KEEP - 1)) {
+      const m = cleanMessage(raw, this.opts.now());
+      if (!m) continue;
+      const old = byId.get(m.id);
+      byId.set(m.id, old ? mergeMessage(old, m, this.me.uid) : m);
+    }
+    const all = [...byId.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+    const pin = this.get("pin");
+    this.chat = all.filter((m, i) => i >= all.length - KEEP || m.id === pin);
+  }
+
+  private applyToChat(name: "react" | "edit" | "delete" | "vote", p: any) {
+    if (!isId(p?.id) || !isId(p.uid)) return;
     this.chat = this.chat.map((m) => {
-      if (m.id !== p.id) return m;
-      const who = (m.hearts[p.emoji] ?? []).filter((u) => u !== p.uid);
-      return { ...m, hearts: { ...m.hearts, [p.emoji]: p.on ? [...who, p.uid] : who } };
+      if (m.id !== p.id || m.gone) return m;
+      if (name === "react") return isEmoji(p.emoji) ? { ...m, hearts: setHeart(m.hearts, p.emoji, p.uid, p.on === true) } : m;
+      if (name === "vote") return m.poll ? { ...m, poll: addVote(m.poll, p.uid, p) } : m;
+      if (m.uid !== p.uid) return m;
+      if (name === "delete") return { id: m.id, uid: m.uid, name: m.name, at: m.at, text: "", hearts: {}, gone: true };
+      const typed = !m.sticker && !m.doodle && !m.poll;
+      const valid = isText(p.text, MAX_TEXT) && p.text.trim() && Number.isSafeInteger(p.ed) && p.ed > (m.ed ?? 0);
+      return typed && valid ? { ...m, text: p.text, ed: p.ed } : m;
     });
-    this.changed();
   }
 
   private addCheer(c: Cheer) {
@@ -412,6 +473,6 @@ export class Room {
   persist() {
     if (!this.synced) return;
     const tv = this.tv.id ? { ...this.tv, pos: tvPosition(this.tv, this.opts.now()), playing: false } : null;
-    this.opts.save?.({ chat: this.chat, tv });
+    this.opts.save?.({ chat: newest(this.chat, STATE_BYTES, this.pinned ?? undefined), tv, pin: this.pinned?.id ?? null });
   }
 }

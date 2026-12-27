@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import RoomPage from "@/components/RoomPage";
 import { isRoomCode } from "@/lib/code";
 import "../../room.css";
+import "../../chat.css";
 
 // A room link is the key to the room, so keep it out of search engines.
 export const metadata: Metadata = { title: "Room", robots: { index: false, follow: false } };

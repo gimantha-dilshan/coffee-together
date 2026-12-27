@@ -1,0 +1,41 @@
+<re-html>
+<re-head>
+    <re-title>{{otp_code}} is your {{app.name}} verification code</re-title>
+</re-head>
+<re-body background-color="#edf5ee" padding="40px 16px 40px 16px">
+    <re-preheader>Your {{app.name}} verification code</re-preheader>
+    <re-header background-color="#12332b" padding="28px 32px 28px 32px">
+        <re-text align="center" font-size="20px" font-weight="bold" line-height="28px" color="#edf5ee">
+            {{> app_logo}}
+        </re-text>
+    </re-header>
+    <re-main background-color="#ffffff" border-radius="0px">
+        <re-block align="center" padding="40px 32px 28px 32px" background-color="#ffffff" border-radius="0px" margin="0">
+            <re-heading level="h1" align="center" margin="0" color="#12332b" font-size="28px" line-height="34px">
+                Verification code
+            </re-heading>
+            <re-text margin="12px 0px 0px 0px" align="center" font-size="16px" line-height="24px" color="#3d5a51">
+                Enter this code in {{app.name}} when prompted:
+            </re-text>
+        </re-block>
+        <re-block align="center" padding="24px 16px 24px 16px" background-color="#ffc93c" border-radius="0px" margin="0">
+            <re-text align="center" margin="0" font-size="48px" line-height="56px" color="#17231e">
+                <b>{{otp_code}}</b>
+            </re-text>
+        </re-block>
+        <re-block align="center" padding="28px 32px 40px 32px" background-color="#ffffff" border-radius="0px" margin="0">
+            <re-text align="center" margin="0" font-size="16px" line-height="24px" color="#12332b">
+                To protect your account, do not share this code.
+            </re-text>
+            <re-text align="center" margin="28px 0px 0px 0px" font-size="14px" line-height="21px" color="#3d5a51">
+                <b>Didn't request this?</b> You can safely ignore this email. The code was requested from <b>{{requested_from}}</b> at <b>{{requested_at}}</b>.
+            </re-text>
+        </re-block>
+    </re-main>
+    <re-footer padding="24px 32px 24px 32px">
+        <re-text align="center" margin="0" font-size="13px" line-height="20px" color="#3d5a51">
+            © {{current_year}} {{app.name}}
+        </re-text>
+    </re-footer>
+</re-body>
+</re-html>

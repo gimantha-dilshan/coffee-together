@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Mesh } from "@/lib/mesh";
 import type { Peer } from "@/lib/bus";
 import type { Room } from "@/lib/room";
+import Cup from "./Cup";
 import Icon from "./Icon";
 
 /** Plays a stream. Remote sound comes out of this element too. */
@@ -50,23 +51,38 @@ function Face({ room, mesh, peer }: { room: Room; mesh: Mesh; peer: Peer }) {
   const speaking = useSpeaking(stream, !!media?.mic);
   const trouble = !self && ["failed", "disconnected"].includes(mesh.stateOf(peer.peerId) ?? "");
   return (
-    <li className={`face hue-${room.hue(peer.uid) % 6}`} data-speaking={speaking || undefined} data-self={self || undefined}>
-      <StreamVideo stream={stream} muted={self} className={media?.cam ? "" : "off"} />
-      {!media?.cam && <span className="face-letter" aria-hidden="true">{[...peer.name][0]?.toUpperCase()}</span>}
+    <li className="face" data-speaking={speaking || undefined} data-self={self || undefined}>
+      <Cup hue={room.hue(peer.uid)} size="var(--seat)" handle={self ? "right" : "left"} speaking={speaking}>
+        <StreamVideo stream={stream} muted={self} className={media?.cam ? "" : "off"} />
+        {!media?.cam && <span className="r-letter" aria-hidden="true">{[...peer.name][0]?.toUpperCase()}</span>}
+      </Cup>
+      {trouble && <span className="r-trouble">Reconnecting</span>}
       <span className="face-name">
         {!media?.mic && <Icon name="micOff" />}
-        {self ? `${peer.name} (you)` : peer.name}
+        <span>{self ? `${peer.name} (you)` : peer.name}</span>
         {!media?.mic && <span className="sr">, mic off</span>}
       </span>
-      {trouble && <span className="face-trouble">Reconnecting</span>}
     </li>
   );
 }
 
-export default function Faces({ room, mesh }: { room: Room; mesh: Mesh }) {
+/** Your own cup, close to you and your controls. */
+export function MyFace({ room, mesh }: { room: Room; mesh: Mesh }) {
+  const me = room.peers.find((p) => p.peerId === room.me.peerId) ?? room.me;
+  return <ul className="r-me" aria-label="You"><Face room={room} mesh={mesh} peer={me} /></ul>;
+}
+
+/** Everyone else, along the far edge of the table. `children` is the free seat. */
+export default function Faces({ room, mesh, children }: { room: Room; mesh: Mesh; children: ReactNode }) {
+  const others = room.peers.filter((p) => p.peerId !== room.me.peerId);
   return (
-    <ul className="faces" aria-label="People here">
-      {room.peers.map((p) => <Face key={p.peerId} room={room} mesh={mesh} peer={p} />)}
-    </ul>
+    <div className="r-far" style={{ "--n": Math.max(1, others.length) } as CSSProperties}>
+      {others.length > 0 && (
+        <ul className="r-others" aria-label="Others at the table">
+          {others.map((p) => <Face key={p.peerId} room={room} mesh={mesh} peer={p} />)}
+        </ul>
+      )}
+      {children}
+    </div>
   );
 }

@@ -1,9 +1,14 @@
 @font-face { font-family: "Public Sans"; font-weight: 100 900; font-display: swap; src: url("/fonts/public-sans.woff2") format("woff2"); }
 :root {
   color-scheme: dark;
-  --ground: #12332b; --deep: #0c241e; --raise: #1b443a; --line: #356257;
-  --text: #edf5ee; --soft: #b0c9bf;
-  --lamp: #ffc93c; --coral: #ff8f70; --on-lamp: #17231e; --bad: #ffb3a0;
+  --wall: #12332b; --wall-deep: #0c241e; --wall-2: #1b443a; --wall-line: #356257;
+  --table: #c98350; --table-lit: #d79764; --table-edge: #8a4d2a; --on-table: #2a150c;
+  --paper: #fbf6ea; --paper-2: #efe5d0; --paper-line: #d9cab0; --ink: #21170f; --ink-soft: #66543f;
+  --coffee: #4a2617;
+  --text: #edf5ee; --text-soft: #b0c9bf;
+  --lamp: #ffc93c; --coral: #ff8f70; --on-lamp: #17231e; --bad: #ffb3a0; --bad-ink: #a3301a;
+  /* Older names, still used by the games. */
+  --ground: var(--wall); --deep: var(--wall-deep); --raise: var(--wall-2); --line: var(--wall-line); --soft: var(--text-soft);
 }
 * { box-sizing: border-box; }
 html { background: var(--ground); -webkit-text-size-adjust: 100%; }
@@ -57,3 +62,23 @@ b[class^="hue-"] { color: var(--hue); font-weight: 630; }
 .four[data-turn="0"] { --next: var(--lamp); } .four[data-turn="1"] { --next: var(--coral); }
 @keyframes drop { from { transform: translateY(-220%); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; transition: none !important; } }
+
+.quiet-btn { background: var(--wall-2); color: var(--text); } .quiet-btn:hover:not(:disabled) { background: var(--wall-line); } .quiet-btn:active:not(:disabled) { background: var(--wall-deep); }
+.logo { display: inline-flex; align-items: center; gap: .55rem; font-weight: 680; font-size: 1.15rem; white-space: nowrap; }
+.mugs { height: 1.9em; width: auto; flex: none; }
+
+/* Anything on paper: dark ink, and people's colours go darker to stay readable. */
+.paper { color-scheme: light; background: var(--paper); color: var(--ink); --soft: var(--ink-soft); --bad: var(--bad-ink); }
+.paper :focus-visible { outline-color: var(--ink); }
+.paper :is(input:not([type]), textarea) { background: #fff; border-color: #8d7a60; }
+.paper .quiet-btn { background: var(--paper-2); color: var(--ink); } .paper .quiet-btn:hover:not(:disabled) { background: var(--paper-line); }
+.paper :is(.hue-0) { --hue-ink: #7a5600; } .paper .hue-1 { --hue-ink: #a3391a; } .paper .hue-2 { --hue-ink: #1d5c94; }
+.paper .hue-3 { --hue-ink: #9c2f61; } .paper .hue-4 { --hue-ink: #4a6a10; } .paper .hue-5 { --hue-ink: #6b5531; }
+.paper b[class^="hue-"] { color: var(--hue-ink); }
+
+.cup { --cup: 6rem; position: relative; display: inline-block; width: var(--cup); height: var(--cup); flex: none; }
+.cup::before { content: ""; position: absolute; top: 50%; right: -17%; width: 30%; height: 34%; translate: 0 -50%; border: calc(var(--cup) * .075) solid var(--hue); border-radius: 40%; }
+.cup[data-handle="left"]::before { right: auto; left: -17%; }
+.cup-in { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: 50%; border: calc(var(--cup) * .065) solid var(--hue); background: var(--coffee); color: var(--hue); font-weight: 630; font-size: calc(var(--cup) * .4); line-height: 1; }
+.cup[data-speaking] .cup-in { outline: calc(var(--cup) * .04) solid var(--text); outline-offset: 2px; }
+.cup-in > video { width: 100%; height: 100%; object-fit: cover; }

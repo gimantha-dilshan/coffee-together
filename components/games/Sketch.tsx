@@ -135,7 +135,7 @@ export default function Sketch({ room, game }: { room: Room; game: Game }) {
         {game.phase === "ready" && (mine ? "You draw this round." : `${game.drawer.name} draws this round.`)}
         {drawing && <span className="sketch-time">{left} s</span>}
       </p>
-      <canvas
+      <div className="r-board"><canvas
         ref={canvas}
         width={W}
         height={H}
@@ -155,7 +155,7 @@ export default function Sketch({ room, game }: { room: Room; game: Game }) {
         }}
         onPointerUp={() => { flush(); live.current = null; }}
         onPointerCancel={() => { flush(); live.current = null; }}
-      />
+      /></div>
       {canDraw && (
         <div className="inks" role="radiogroup" aria-label="Pen">
           {INKS.map((c, i) => (
@@ -179,7 +179,7 @@ export default function Sketch({ room, game }: { room: Room; game: Game }) {
           <button className="btn">Guess</button>
         </form>
       )}
-      <div className="sketch-foot">
+      <div className="sketch-foot r-act">
         {game.phase === "ready" && mine && all.length > 1 && <button className="btn" onClick={begin}>Get a word</button>}
         {all.length < 2 && <p className="quiet">This needs one more person. Share the room link.</p>}
         {game.phase === "over" && <button className="btn" onClick={pass}>Next drawer</button>}

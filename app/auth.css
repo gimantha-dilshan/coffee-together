@@ -1,0 +1,48 @@
+/* Sign in and sign up. --u is one unit of the drawing, --top the height of the table. */
+.a-door {
+  --u: min(1.1px, .11dvh); --top: clamp(9rem, 25dvh, 14rem); --h: 30rem;
+  position: relative; isolation: isolate; overflow: hidden; min-height: 100dvh; background: var(--wall);
+  display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) 26rem; column-gap: 3rem;
+  padding: 1.5rem clamp(1.5rem, 7vw, 7.5rem) 1.5rem;
+}
+.a-door[data-door="up"] { --h: 37.2rem; }
+.a-table { position: absolute; z-index: -2; inset: auto 0 0; height: var(--top); background: var(--table); border-bottom: 1.6rem solid var(--table-edge); }
+.a-scene { position: absolute; z-index: -1; left: max(0rem, (100% - 26rem - 7vw - 640 * var(--u)) / 2); bottom: calc(var(--top) - 130 * var(--u)); width: calc(640 * var(--u)); height: calc(460 * var(--u)); overflow: visible; }
+
+.a-home { justify-self: start; align-self: start; display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
+.a-words { grid-column: 1; grid-row: 2; margin-top: clamp(.75rem, 4dvh, 2.5rem); max-width: 27rem; display: grid; gap: .6rem; }
+.a-words > p:first-child { font-size: clamp(1.3rem, 1rem + .9vw, 1.75rem); font-weight: 630; line-height: 1.2; text-wrap: balance; }
+.a-free { color: var(--text-soft); }
+.a-skip { display: block; width: fit-content; padding-block: .6rem; color: var(--text); font-weight: 590; }
+
+/* The sheet stands with its foot on the table. It grows downwards, so fields never move up. */
+.a-sheet { grid-column: 2; grid-row: 1 / -1; align-self: start; position: relative; margin-top: max(-.75rem, 100dvh - var(--top) + 2.75rem - var(--h)); }
+.a-sheet::after { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 100%; height: 1.1rem; background: #a96a3b; clip-path: polygon(0 0, 100% 0, calc(100% - 1rem) 100%, 3.5rem 100%); }
+.a-paper { min-height: var(--h); padding: 1.6rem 2rem .9rem; }
+
+.a-wait, .a-off { display: grid; align-content: start; }
+.a-wait h1, .a-off h1 { font-size: 1.6rem; line-height: 1.15; }
+.a-wait p { margin: .25rem 0 1.5rem; color: var(--ink-soft); }
+.a-wait i { height: 2.75rem; margin-bottom: 1.6rem; background: var(--paper-2); }
+.a-off { gap: 1rem; }
+.a-off .btn { justify-self: start; }
+
+/* Clerk fills the sheet. */
+.a-paper :is(.cl-rootBox, .cl-cardBox, .cl-card) { width: 100%; max-width: none; }
+
+@media (max-width: 860px) {
+  .a-door { --u: min(.5px, .055dvh); --top: 5.5rem; grid-template: auto auto auto 1fr / minmax(0, 1fr); padding: .5rem 1rem calc(var(--top) + 9.5rem); justify-items: center; }
+  .a-home { justify-self: center; }
+  .a-sheet { grid-area: auto; width: min(100%, 26rem); margin-top: .5rem; }
+  .a-sheet::after { display: none; }
+  .a-words { grid-area: auto; margin-top: 1.25rem; text-align: center; }
+  .a-words > p:first-child { font-size: 1.15rem; }
+  .a-skip { margin-inline: auto; }
+  .a-table { border-bottom-width: .9rem; }
+  .a-scene { left: 50%; translate: -52% 0; }
+}
+@media (max-width: 860px) and (max-height: 760px) {
+  .a-door { --top: 2.5rem; padding-bottom: 3.5rem; }
+  .a-scene { display: none; }
+}
+@media (max-width: 380px) { .a-paper { padding-inline: 1.1rem; } }
