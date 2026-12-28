@@ -136,7 +136,51 @@ const Birthday = () => (
   </>
 );
 
-const SCENES = { rain: Rain, night: Night, beach: Beach, birthday: Birthday };
+/** Two people at dinner, drawn around the middle of their table. */
+const Dinner = ({ x }: { x: number }) => (
+  <g className="sc-two" transform={`translate(${x} 0)`}>
+    <path fill="none" stroke="#1f1022" strokeWidth="5" strokeLinecap="round" d="M-86 146v72M-86 192h32v26M86 146v72M86 192h-32v26" />
+    <path fill="#c94f3a" d="M-80 192c-4-24-2-44 10-44 14 0 18 16 18 44zM-80 184h40l6 22h-46z" />
+    <path fill="#e9c9a8" d="M80 192c4-24 2-44-10-44-14 0-18 16-18 44z" /><path fill="#33203a" d="M80 184H42v32h9v-22h29z" />
+    <path fill="none" stroke="#c98a6a" strokeWidth="6" strokeLinecap="round" d="M-64 162l14 14 18-8M-38 206v10" />
+    <path fill="none" stroke="#e9c9a8" strokeWidth="7" strokeLinecap="round" d="M64 162l-14 14-16-8" />
+    <circle cx="-64" cy="135" r="10" fill="#c98a6a" /><path fill="#2b172e" d="M-56 126c-10-10-26-2-24 14 0 8-2 12-4 16h14c2-12 2-18 0-22 6 0 12-2 14-8z" />
+    <circle cx="64" cy="135" r="10" fill="#8f573f" /><path fill="#1f1022" d="M54 131c2-12 22-12 22 4 0 6-2 8-5 10 0-8-3-13-17-14z" />
+    <path fill="#1f1022" d="M-3 180h6v36h14v4h-34v-4h14z" /><path fill="#fbf1e4" d="M-36 172h72l4 22-10-5-10 6-10-6-10 6-10-6-10 6-10-6-10 5z" />
+    <path fill="#fbf6ea" d="M-3 158h6v14h-6z" /><path className="sc-flame" fill="#ffc93c" d="M0 142c6 6 6 14 0 15-6-1-6-9 0-15z" />
+    <path fill="#c94f3a" d="M-22 158h9l-1 6h-7zM13 158h9l-1 6h-7z" /><path fill="none" stroke="#fbf6ea" strokeWidth="2" d="M-17.500 164v8M17.500 164v8" />
+  </g>
+);
+
+/** Bulbs hang from the wire in four long loops. */
+const sag = (x: number) => 8 + 40 * Math.sin((Math.PI * (x % 400)) / 400);
+const bulbs = (odd: number) => Array.from({ length: 32 }, (_, i) => 25 + i * 50).filter((_, i) => i % 3 === odd);
+
+const Terrace = () => (
+  <>
+    <svg className="sc-flags" viewBox="0 0 1600 90" preserveAspectRatio="xMidYMin slice">
+      <path fill="none" stroke="#24122a" strokeWidth="3" d={[0, 400, 800, 1200].map((x) => `M${x} 8${Array.from({ length: 16 }, (_, i) => `L${x + (i + 1) * 25} ${i === 15 ? 8 : sag((i + 1) * 25).toFixed(1)}`).join("")}`).join("")} />
+      {[0, 1, 2].map((n) => (
+        <g key={n} className={n === 1 ? "sc-blink" : undefined}>
+          {bulbs(n).map((x) => <g key={x} transform={`translate(${x} ${sag(x).toFixed(1)})`}><circle cy="17" r="16" fill="#ffc97a" opacity=".22" /><path fill="#24122a" d="M-4 0h8v8h-8z" /><path fill="#ffdf8c" d="M-4 8h8c6 6 5 18-4 19-9-1-10-13-4-19z" /></g>)}
+        </g>
+      ))}
+    </svg>
+    <Band>
+      <path fill="#7c3c58" d="M0 220v-78c120-34 220-40 340-12s200 14 320-14 260-20 380 10 260 8 360-18 160-6 200 4v108z" />
+      <path fill="#52294c" d="M0 220v-52h60v-18h34v-14l18-16 18 16v24h50v-14h44v18h70v-12l26-18 26 18v14h84v-20h40v16h60v-34h8l6-26 6 26h8v36h70v-14h50v14h80v-20l24-16 24 16v18h90v-12h46v-8a26 26 0 0 1 52 0v8h34v14h80v-18h48v16h70v-12l22-16 22 16v16h76v-20h44v14h64v52z" />
+      <path className="sc-blink" fill="#ffcf7a" d="M70 158h6v8h-6zM108 142h8v10h-8zM300 146h8v9h-8zM420 156h7v8h-7zM664 158h7v8h-7zM826 148h8v9h-8zM1096 158h7v8h-7zM1300 152h8v9h-8zM1420 156h7v8h-7z" />
+      <path fill="#ffb866" d="M190 154h7v8h-7zM332 158h7v8h-7zM440 156h7v8h-7zM516 146h7v9h-7zM806 162h7v8h-7zM966 158h7v8h-7zM1118 158h7v8h-7zM1210 158h7v8h-7zM1500 156h7v8h-7z" />
+      <path fill="#3a2140" d="M0 176h1600v44H0z" />
+      <path className="sc-wave" fill="none" stroke="#e58a63" strokeWidth="4" strokeLinecap="round" d="M90 188h40M210 200h60M440 186h46M880 190h60M1010 202h40M1130 186h54M1290 198h60M1470 188h44" />
+      <path fill="none" stroke="#1f1022" strokeWidth="3" d={Array.from({ length: 81 }, (_, i) => `M${i * 20} 184v36`).join("")} />
+      <path fill="#1f1022" d="M0 180h1600v6H0zM0 212h1600v8H0z" />
+      <Dinner x={880} />
+    </Band>
+  </>
+);
+
+const SCENES = { rain: Rain, night: Night, beach: Beach, birthday: Birthday, date: Terrace };
 
 /** What is on the wall behind the stage. The cafe keeps its plain wall. */
 export default function Scene({ theme }: { theme: Theme }) {
@@ -155,6 +199,8 @@ const THINGS = {
   beach: <><path fill="#c3a068" d="M8 90h108v5H8z" /><path fill="#e8694a" d="m38 40 8 18 20 0-15 13 7 20-20-11-20 11 7-20-15-13h20z" /><path fill="#fffaf0" d="M74 90c-8-26 6-42 20-42s28 16 20 42z" /><path fill="none" stroke="#d99a7c" strokeWidth="3" d="M94 50v38M84 54l4 34M104 54l-4 34" /></>,
   // The cake
   birthday: <><ellipse cx="62" cy="91" rx="58" ry="6" fill="#fffdf6" /><path fill="#7a3b26" d="M16 62h92v28H16z" /><path fill="#ff8f70" d="M16 58h92v10c-8 10-15 10-23 0-8 10-15 10-23 0-8 10-15 10-23 0-8 10-15 10-23 0z" /><path fill="#8a4a30" d="M32 40h60v18H32z" /><path fill="#fbf6ea" d="M32 36h60v8c-6 7-9 7-15 0-6 7-9 7-15 0-6 7-9 7-15 0-6 7-9 7-15 0z" /><path fill="#3f8fa8" d="M43 20h5v16h-5zM59.500 20h5v16h-5zM76 20h5v16h-5z" />{[45.5, 62, 78.5].map((x) => flame(x, 3))}</>,
+  // A rose and a candle
+  date: <><ellipse cx="62" cy="93" rx="54" ry="4" fill="#d9bfae" /><path fill="none" stroke="#3f7a52" strokeWidth="4" d="M36 62V28" /><path fill="#3f7a52" d="M36 50c2-12 12-16 20-14-2 10-10 16-20 14zM36 56c-2-10-10-14-18-12 2 8 8 14 18 12z" /><path fill="#c8323f" d="M20 12c4-2 8-2 11 0 2-6 8-6 10 0 3-2 7-2 11 0 0 14-6 22-16 22S20 26 20 12z" /><path fill="none" stroke="#8a1d2c" strokeWidth="2.500" strokeLinecap="round" d="M29 13c0 9 14 9 14 0M36 20v8" /><path fill="#7f5a86" d="M30 56h12v8c10 6 12 28 2 30H28c-10-2-8-24 2-30z" /><path fill="#b9893a" d="M76 84h32v4c0 4-4 6-8 6H84c-4 0-8-2-8-6zM86 74h12v10H86z" /><path fill="#fffaf0" d="M87 30h10v46H87z" />{flame(92, 10)}</>,
 };
 
 /** One thing that belongs to the theme, on the table. */

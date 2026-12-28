@@ -17,6 +17,7 @@ import Dots from "./Dots";
 import Know from "./Know";
 import Memory from "./Memory";
 import Sketch from "./Sketch";
+import Tic, { Mark } from "./Tic";
 import Words from "./Words";
 
 const MENU: { kind: Game["kind"]; name: string; about: string }[] = [
@@ -25,6 +26,7 @@ const MENU: { kind: Game["kind"]; name: string; about: string }[] = [
   { kind: "dare", name: "Truth or dare", about: "Take turns with kind questions and silly dares. Two or more." },
   { kind: "sketch", name: "Sketch and guess", about: "One person draws, the rest type guesses. Two or more." },
   { kind: "words", name: "Girl, boy, flower, fruit", about: "One letter. Race to write a word for every box. Two or more." },
+  { kind: "tic", name: "Tic tac toe", about: "Get three in a row. Quick rounds. Two players." },
   { kind: "four", name: "Four in a row", about: "Drop discs and line up four. Two players." },
   { kind: "memory", name: "Memory", about: "Turn two cards and find the pairs. Two players." },
   { kind: "dots", name: "Dots and boxes", about: "Draw lines, close boxes, keep the turn. Two players." },
@@ -44,6 +46,7 @@ function fresh(kind: Game["kind"], room: Room, seats: [Seat, Seat]): Game {
   if (kind === "chess") return newChess(gid, seats);
   if (kind === "memory") return { kind, gid, seats, deck: shuffled(PAIR_COUNT * 2).map((n) => n >> 1), flips: [], at: 0 };
   if (kind === "dots") return { kind, gid, seats, lines: [] };
+  if (kind === "tic") return { kind, gid, seats, moves: [], won: [] };
   if (kind === "know") return freshKnow(gid, me);
   if (kind === "dare") return freshDare(gid, me);
   if (kind === "words") return freshWords(gid);
@@ -86,6 +89,7 @@ export default function Games({ room }: { room: Room }) {
       {game.kind === "chess" && <ChessBoard room={room} game={game} />}
       {game.kind === "memory" && <Memory room={room} game={game} />}
       {game.kind === "dots" && <Dots room={room} game={game} />}
+      {game.kind === "tic" && <Tic room={room} game={game} />}
       {game.kind === "match" && <MatchGame room={room} game={game} />}
       {game.kind === "know" && <Know key={game.gid} room={room} game={game} />}
       {game.kind === "dare" && <Dare key={game.gid} room={room} game={game} />}
@@ -96,7 +100,7 @@ export default function Games({ room }: { room: Room }) {
 }
 
 type Seated = Extract<Game, { seats: [Seat, Seat] }>;
-export const PLAYER_NAMES = { memory: ["Yellow", "Coral"], dots: ["Yellow", "Coral"], four: ["Yellow", "Coral"], chess: ["White", "Black"] };
+export const PLAYER_NAMES = { memory: ["Yellow", "Coral"], dots: ["Yellow", "Coral"], four: ["Yellow", "Coral"], tic: ["X", "O"], chess: ["White", "Black"] };
 
 export function Seats({ room, game, turn }: { room: Room; game: Seated; turn: 0 | 1 | null }) {
   const mine = game.seats.findIndex((s) => s?.uid === room.me.uid);
@@ -112,7 +116,7 @@ export function Seats({ room, game, turn }: { room: Room; game: Seated; turn: 0 
         const open = !seat || !here.has(seat.uid);
         return (
           <div key={i} className="seat" data-turn={turn === i || undefined}>
-            <i className="disc" data-kind={game.kind} data-who={i} />
+            <i className="disc" data-kind={game.kind} data-who={i}>{game.kind === "tic" && <Mark who={i as 0 | 1} />}</i>
             <span>{open ? `${PLAYER_NAMES[game.kind][i]} is free` : seat.name}</span>
             {open && mine < 0 && <button className="link" onClick={() => sit(i, { uid: room.me.uid, name: room.me.name })}>Take this seat</button>}
             {mine === i && <button className="link" onClick={() => sit(i, null)}>Stand up</button>}
@@ -125,7 +129,8 @@ export function Seats({ room, game, turn }: { room: Room; game: Seated; turn: 0 
 
 export function rematch(room: Room, game: Seated) {
   // Swap sides so the other person starts.
-  room.set("game", fresh(game.kind, room, [game.seats[1], game.seats[0]]));
+  const next = fresh(game.kind, room, [game.seats[1], game.seats[0]]);
+  room.set("game", next.kind === "tic" && game.kind === "tic" ? { ...next, won: game.won } : next);
 }
 
 function FourGame({ room, game }: { room: Room; game: Four }) {

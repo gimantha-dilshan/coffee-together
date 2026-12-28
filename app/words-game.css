@@ -104,9 +104,6 @@
 .words-end li + li { border-block-start: 2px dotted var(--paper-line); } .words-end li[data-best] { background: var(--lamp); }
 .words-end b { font-weight: 630; overflow-wrap: anywhere; } .words-end li > span:is(:first-child, :last-child) { font-weight: 590; font-variant-numeric: tabular-nums; }
 
-/* Nine games in the menu: three rows of three on a wide wall */
-@container (min-width: 900px) { .games-menu ul:has(> :nth-child(9):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-
 /* The same turning point as in room.css, where everything stacks. On a phone the paper comes first. */
 @media (max-width: 860px) and (orientation: portrait), (max-width: 620px) {
   .words:is([data-phase="play"], [data-phase="results"], [data-phase="end"]) > .talk-players { display: none; }

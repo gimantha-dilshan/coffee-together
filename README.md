@@ -24,10 +24,14 @@ Start a room, send the link, sit down. Your friends open it in a browser and typ
 - **Talk.** Turn on your microphone and speak while the video plays.
 - **Share your screen**, when there are two of you in the room.
 - **Chat.** Replies, reactions, stickers, quick drawings and polls. Write a time like `1:42` and it becomes a button that jumps the video there.
-- **Change the room.** Cafe, rain, night, beach or birthday. Everyone sees the same one.
-- **Play.** Nine small games are built in.
+- **Change the room.** Cafe, rain, night, beach, birthday or date night. Everyone sees the same one.
+- **Play.** Ten small games are built in.
 
 ### Pick a room for the evening
+
+<img src="public/screenshots/theme-date.webp" alt="The date night room: string lights over a river at sunset, a couple at dinner, and a rose and a candle on the table" width="100%">
+
+**Date night**
 
 <table>
   <tr>
@@ -53,6 +57,7 @@ Start a room, send the link, sit down. Your friends open it in a browser and typ
 | Know me | 2 or more | One of you answers in secret, the rest guess. |
 | Truth or dare | 2 or more | Take turns with kind questions and silly dares. |
 | Sketch and guess | 2 or more | One person draws, the rest type guesses. |
+| Tic tac toe | 2 | Get three in a row. Quick rounds, and the start swaps each time. |
 | Four in a row | 2 | Drop discs and line up four. |
 | Memory | 2 | Turn two cards and find the pairs. |
 | Dots and boxes | 2 | Draw lines, close boxes, keep the turn. |

@@ -1,6 +1,6 @@
 import type { Seat } from "./games.ts";
 
-// Both games keep only the list of moves, in order. Everything else (whose
+// These games keep only the list of moves, in order. Everything else (whose
 // turn, who owns what) is worked out from that list, so two browsers with the
 // same list always show the same board. Moves that break the rules are skipped.
 
@@ -141,4 +141,51 @@ export function stepLine(from: number, key: string): number {
     if (cost < least) [best, least] = [n, cost];
   }
   return best;
+}
+
+// Tic tac toe. Cells are 0 to 8, row by row. The first seat is X and always
+// starts; "Play again" swaps the seats, so the start goes to the other person.
+/** `won` has the uid of the winner of every round so far, so a score belongs to a person and not to a seat. */
+export type Tic = { kind: "tic"; gid: string; seats: Seats; moves: number[]; won: string[] };
+const MAX_WON = 200;
+const THREES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+
+export function readTic(g: any): Tic | null {
+  if (typeof g?.gid !== "string" || !Array.isArray(g.moves)) return null;
+  const moves = [...new Set<number>(g.moves.slice(0, 18).filter((n: unknown) => isInt(n, 9)))];
+  const won = Array.isArray(g.won) ? g.won.slice(-MAX_WON).filter((u: unknown) => typeof u === "string" && u.length <= 64) : [];
+  return { kind: "tic", gid: g.gid, seats: readSeats(g.seats), moves, won };
+}
+
+export type TicView = { turn: 0 | 1; owner: (0 | 1 | null)[]; last: number | null; line: number[] | null; over: boolean };
+
+export function playTic(moves: number[]): TicView {
+  const owner: TicView["owner"] = Array(9).fill(null);
+  let turn: 0 | 1 = 0, last: number | null = null, line: number[] | null = null;
+  for (const cell of moves) {
+    if (line || owner[cell] !== null) continue;
+    owner[cell] = turn;
+    last = cell;
+    line = THREES.find((three) => three.every((c) => owner[c] === turn)) ?? null;
+    turn = turn ? 0 : 1;
+  }
+  return { turn, owner, last, line, over: !!line || !owner.includes(null) };
+}
+
+/** The game after one more move, or null when this person may not make it. */
+export function moveTic(g: Tic, cell: number, uid: string): Tic | null {
+  const at = playTic(g.moves);
+  if (at.over || at.owner[cell] !== null || g.seats[at.turn]?.uid !== uid) return null;
+  const moves = [...g.moves, cell];
+  return { ...g, moves, won: playTic(moves).line ? [...g.won, uid].slice(-MAX_WON) : g.won };
+}
+
+/** The cell an arrow key leads to. The edge of the board stops it. */
+export function stepTic(from: number, key: string): number {
+  const row = Math.floor(from / 3), col = from % 3;
+  if (key === "ArrowRight") return col < 2 ? from + 1 : from;
+  if (key === "ArrowLeft") return col > 0 ? from - 1 : from;
+  if (key === "ArrowDown") return row < 2 ? from + 3 : from;
+  if (key === "ArrowUp") return row > 0 ? from - 3 : from;
+  return from;
 }

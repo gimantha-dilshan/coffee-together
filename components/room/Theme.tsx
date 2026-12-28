@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import type { Room } from "@/lib/room";
 import { THEMES, type Theme } from "@/lib/themes";
 
-const NAMES: Record<Theme, string> = { cafe: "Cafe", rain: "Rain", night: "Night", beach: "Beach", birthday: "Birthday" };
+const NAMES: Record<Theme, string> = { cafe: "Cafe", rain: "Rain", night: "Night", beach: "Beach", birthday: "Birthday", date: "Date night" };
 
 const VIEWS: Record<Theme, { wall: string; table: string; art: ReactNode }> = {
   cafe: { wall: "#12332b", table: "#c98350", art: <path fill="#1b443a" d="M12 8h56v26H12z" /> },
@@ -22,6 +22,10 @@ const VIEWS: Record<Theme, { wall: string; table: string; art: ReactNode }> = {
   birthday: {
     wall: "#652735", table: "#eebf97",
     art: <><path fill="#ffc93c" d="M4 3h12l-6 11zM52 5h12l-6 11z" /><path fill="#ff8f70" d="M20 5h12l-6 11z" /><path fill="#fbf6ea" d="M36 6h12l-6 11zM68 3h12l-6 11zM28 30h24v11H28z" /><path fill="#8cc8d8" d="M34 23h2v7h-2zM44 23h2v7h-2z" /><path fill="#ff8f70" d="M28 30h24v4H28z" /></>,
+  },
+  date: {
+    wall: "#53304f", table: "#f0dccb",
+    art: <><path fill="#a84d5a" d="M0 18h80v22H0z" /><path fill="#ee9a68" d="M0 27h80v13H0z" /><path fill="#3a2140" d="M0 40v-5q14-8 28-2t24-1 28 0v8z" /><path fill="none" stroke="#2b172e" strokeWidth="1.500" d="M0 3q20 11 40 0 20 11 40 0" /><path fill="#ffd97a" d="M7 7h5v6H7zM18 9h5v6h-5zM29 7h5v6h-5zM47 7h5v6h-5zM58 9h5v6h-5zM69 7h5v6h-5z" /></>,
   },
 };
 

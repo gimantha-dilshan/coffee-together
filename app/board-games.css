@@ -1,4 +1,4 @@
-/* Memory and Dots and boxes. Both sit in .r-board, which knows its own size. */
+/* Memory, Dots and boxes, Tic tac toe. All sit in .r-board, which knows its own size. */
 .bg-act { display: grid; gap: .8rem; justify-items: start; overflow-wrap: anywhere; } .bg-act p { padding-inline: .6rem; color: var(--text-soft); }
 
 .r-board > .mem { --w: min(100cqw, 124cqh); width: var(--w); display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--w) * .018); padding: calc(var(--w) * .018); background: var(--table); }
@@ -28,3 +28,22 @@
 /* The diamond would cut an outline off, so focus shows as a filled diamond. */
 .dots .dots-line:focus-visible { outline: none; background: color-mix(in srgb, #17394d 45%, transparent); }
 .dots-dot { position: absolute; left: calc((var(--x) + .5) * var(--u)); top: calc((var(--y) + .5) * var(--u)); width: 3.4cqi; height: 3.4cqi; translate: -50% -50%; border-radius: 50%; background: var(--coffee); pointer-events: none; }
+
+/* Tic tac toe: the wood of the board shows between the squares. */
+.r-board > .tic { position: relative; width: min(100cqw, 100cqh, 36rem); aspect-ratio: 1; display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 2.4%; padding: 2.4%; background: var(--table); }
+.tic-cell { min-width: 0; min-height: 0; display: grid; place-items: center; background: var(--coffee); }
+.tic-cell svg { width: 74%; fill: none; stroke: var(--lamp); stroke-width: 7; } .tic-cell[data-who="1"] svg, .tic[data-turn="1"] .tic-cell:not([data-who]) svg { stroke: var(--coral); }
+.tic-cell[data-last] svg { animation: tic-in .16s ease-out; } @keyframes tic-in { from { scale: .7; } }
+.tic-cell[aria-disabled="true"] { cursor: default; } .tic-cell:not([data-who]) svg { opacity: 0; }
+@media (hover: hover) { .tic-cell[aria-disabled="false"]:hover svg { opacity: .4; } }
+.tic-cell:focus-visible { outline: 4px solid var(--paper); outline-offset: -8px; } .tic-cell[aria-disabled="false"]:focus-visible svg { opacity: .4; }
+/* The other marks step back and a line goes through the three. */
+.tic[data-won] .tic-cell[data-who]:not([data-win]) svg { opacity: .35; } .tic-cell[data-win] { background: #6b3a24; }
+.tic-line { position: absolute; inset: 2.4%; pointer-events: none; fill: none; stroke: var(--paper); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 1; animation: tic-line .3s .12s ease-out backwards; }
+@keyframes tic-line { from { stroke-dashoffset: 1; } }
+.disc[data-kind="tic"][data-who] { display: grid; border-radius: 0; background: none; box-shadow: none; } .disc[data-kind="tic"][data-who] svg { width: 100%; fill: none; stroke: var(--lamp); stroke-width: 9; overflow: visible; } .disc[data-kind="tic"][data-who="1"] svg { stroke: var(--coral); }
+/* On a phone the board leaves room for "Play again" under it. */
+@media (max-width: 860px) and (orientation: portrait), (max-width: 620px) { .r-board > .tic { width: min(100cqw, max(13rem, 34svh)); } }
+
+/* Ten games in the menu make five rows, so the pictures are a little smaller to fit them all. */
+@container (min-width: 521px) { .games-menu .r-art { width: clamp(3.4rem, 7cqi, 4.3rem); } }

@@ -20,6 +20,11 @@
   --table: #eebf97; --table-lit: #f8dabd; --table-edge: #c4694f; --on-table: #40190f;
   --coffee: #4a2617; --text: #fdf3ea; --text-soft: #ecccc6;
 }
+.room[data-theme="date"] {
+  --wall: #3f2544; --wall-deep: #2b172e; --wall-2: #4e3052; --wall-line: #875d85;
+  --table: #f0dccb; --table-lit: #f9ebde; --table-edge: #b5747a; --on-table: #35182b;
+  --coffee: #40201f; --text: #fbf1f0; --text-soft: #dcc3d3;
+}
 /* The older names are worked out on :root, so they are set again here. */
 .room[data-theme] { --ground: var(--wall); --deep: var(--wall-deep); --raise: var(--wall-2); --line: var(--wall-line); --soft: var(--text-soft); }
 .room[data-theme] .paper { --soft: var(--ink-soft); }
@@ -28,7 +33,7 @@
 
 /* Small repairs where a colour was made for the usual wood. */
 .room[data-theme="night"] .dock-btn.leave i { box-shadow: inset 0 0 0 .14rem var(--on-table); }
-.room:is([data-theme="beach"], [data-theme="birthday"]) .r-place { border-color: var(--on-table); }
+.room:is([data-theme="beach"], [data-theme="birthday"], [data-theme="date"]) .r-place { border-color: var(--on-table); }
 .room[data-theme="night"] .r-table .paper :focus-visible { outline-color: var(--ink); }
 .room[data-theme="night"] .r-table .r-menu [aria-pressed="true"]:focus-visible { outline-color: var(--lamp); }
 
@@ -80,11 +85,15 @@
 .sc-balloons { bottom: 0; height: min(80%, 25rem); animation: sc-bob 6s ease-in-out infinite alternate; }
 .sc-balloons:nth-of-type(odd) { left: 1rem; } .sc-balloons:nth-of-type(even) { right: calc(var(--wide) + 1rem); animation-delay: -4s; }
 @keyframes sc-bob { from { transform: translateY(0); } to { transform: translateY(.7rem); } }
+/* Date night: a terrace over the river, just after the sun went down */
+[data-theme="date"] > .sc { background: linear-gradient(#53304f 34%, #7d3d59 0 56%, #b8545a 0 74%, #ee9a68 0); }
 /* The gifts leave the place of the cake free. */
 [data-pad="open"] > .sc .sc-most { display: none; }
 /* Games cover the wall, so only the strip above the table is left. */
-.room[data-view="games"] > .sc :is(.sc-moon, .sc-sun, .sc-boat, .sc-tree, .sc-balloons, .sc-flags) { display: none; }
+.room[data-view="games"] > .sc :is(.sc-moon, .sc-sun, .sc-boat, .sc-tree, .sc-balloons, .sc-flags, .sc-two) { display: none; }
 @media (max-width: 1240px) { [data-pad="open"] > .sc .sc-balloons { display: none; } }
+/* A video would cut off the heads of the two at dinner. */
+.room:has(.stage :is(.player, .screens)) > .sc .sc-two { display: none; }
 /* Behind a video with the pad open only a sliver of these would show. */
 .room[data-pad="open"]:has(.stage :is(.player, .screens)) > .sc :is(.sc-moon, .sc-sun, .sc-tree, .sc-balloons) { display: none; }
 
@@ -102,12 +111,12 @@
 .r-menu .look > button { display: grid; place-content: center; width: 3.4rem; padding: 0; flex: none; }
 .look > button[aria-expanded="true"] { background: var(--paper-line); }
 .look svg { display: block; width: 2.6rem; height: auto; }
-.look-box { position: fixed; inset: auto; margin: 0; width: 29rem; max-width: calc(100vw - 1.5rem); padding: .9rem; border: 0; overflow: auto; box-shadow: 0 0 0 1px #8d7a60, .25rem .3rem 0 1px var(--table-edge); }
+.look-box { position: fixed; inset: auto; margin: 0; width: 22rem; max-width: calc(100vw - 1.5rem); padding: .9rem; border: 0; overflow: auto; box-shadow: 0 0 0 1px #8d7a60, .25rem .3rem 0 1px var(--table-edge); }
 .look-box h2 { font-size: 1.1rem; } .look-box p { margin-block: .15rem .7rem; font-size: .92rem; line-height: 1.35; }
-.look-box > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; }
+.look-box > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
 .r-menu .look-box button { display: grid; justify-items: center; gap: .3rem; min-width: 0; padding: .35rem .3rem .4rem; font-size: .92rem; line-height: 1.2; }
 .look-box svg { width: 100%; }
-@media (max-width: 620px) { .look-box > div { grid-template-columns: repeat(3, 1fr); } .look-box { width: 22rem; } .r-menu .look > button { width: 3rem; } .look > button svg { width: 2.3rem; } }
+@media (max-width: 620px) { .r-menu .look > button { width: 3rem; } .look > button svg { width: 2.3rem; } }
 
 @media (max-width: 400px) { .r-menu .look > button { width: 2.75rem; } .look > button svg { width: 2.1rem; } .r-menu > button { font-size: .9rem; } }
 

@@ -69,6 +69,14 @@ const ART: Record<Game["kind"], React.ReactNode> = {
       {[20, 48, 76].flatMap((x) => [20, 48, 76].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="6" fill="#4a2617" />))}
     </>
   ),
+  tic: (
+    <>
+      <path d="M8 8h80v80H8z" fill="#c98350" />
+      {[12, 37, 62].flatMap((x) => [12, 37, 62].map((y) => <path key={`${x}-${y}`} d={`M${x} ${y}h22v22h-22z`} fill="#4a2617" />))}
+      <path d="m17 17 12 12M29 17 17 29M42 42l12 12M54 42 42 54M67 67l12 12M79 67 67 79" stroke="#ffc93c" strokeWidth="4.5" />
+      <g fill="none" stroke="#ff8f70" strokeWidth="4.5"><circle cx="73" cy="23" r="6.5" /><circle cx="23" cy="48" r="6.5" /></g>
+    </>
+  ),
   chess: (
     <>
       <path d="M8 60h20v22H8zM48 60h20v22H48z" fill="#c98350" />
