@@ -107,6 +107,16 @@ Copy `.env.example` to `.env.local` and fill in what you need. Only Supabase is 
 
 **5. Vercel.** Push to GitHub, import the repository, paste the same variables and deploy. Microphone and screen share need https, which Vercel provides.
 
+### Private room dashboard (optional)
+
+1. Set up Supabase and Clerk as above, including the server secret keys. Run [activity.sql](supabase/activity.sql) in the Supabase SQL editor.
+2. In Clerk, open **Users**, choose your own account and copy its user ID. Set `ADMIN_CLERK_USER_ID=user_...` on the server. Restart locally or redeploy. Use the account ID from the matching Clerk environment.
+3. Sign in with that account and open `/admin`. Other visitors get a 404. Use Refresh for new activity.
+
+Tracking starts when enabled. A room first appears when someone joins and syncs, even if the link is older. Guests and signed-in visitors count alike. Rejoining in the same tab adds a join. A new tab or device can count as another session. Names are self-reported and listed once per distinct spelling in each room. Reports can be missed or fabricated by clients.
+
+The join form shows a notice when enabled. Supabase keeps display names, timestamps and hashed identifiers until you delete the rows. The dashboard shows a short reference instead of a working room code. Unset `ADMIN_CLERK_USER_ID` and redeploy to stop collection and disable access. This leaves existing records in place.
+
 > [!IMPORTANT]
 > `NEXT_PUBLIC_*` values are baked in at build time and anyone can see them. Redeploy after you change one. Keep the other keys secret, and never commit `.env.local`.
 

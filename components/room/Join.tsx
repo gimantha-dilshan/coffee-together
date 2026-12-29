@@ -9,7 +9,7 @@ import Logo from "../Logo";
 
 const MOST = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"][MAX_PEOPLE - 1] ?? MAX_PEOPLE;
 
-export default function Join({ code, busy, full, onJoin }: { code: string; busy: boolean; full: boolean; onJoin: (name: string, mic: boolean) => void }) {
+export default function Join({ code, busy, full, activity, onJoin }: { code: string; busy: boolean; full: boolean; activity: boolean; onJoin: (name: string, mic: boolean) => void }) {
   const [name, setName] = useState("");
   const [mic, setMic] = useState(false);
   useEffect(() => setName(readName()), []);
@@ -32,6 +32,7 @@ export default function Join({ code, busy, full, onJoin }: { code: string; busy:
           <label className="field">Your name
             <input value={name} onChange={(e) => setName(e.target.value)} maxLength={24} required autoComplete="nickname" autoFocus />
           </label>
+          {activity && <small className="quiet">The site owner records your display name and join time for this room. You can use a nickname.</small>}
           <label className="check"><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /> Turn on my microphone</label>
           {full && <p className="r-full" role="alert"><b>This room is full</b> {MOST} people is the most. Try again when someone leaves.</p>}
           <button className="btn" disabled={busy}>{busy ? "Joining" : full ? "Try again" : "Join room"}</button>

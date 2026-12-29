@@ -34,7 +34,7 @@ function mediaError(what: string, error: unknown): string {
   return `${what} did not start. Try again.`;
 }
 
-export default function RoomPage({ code, search }: { code: string; search: boolean }) {
+export default function RoomPage({ code, search, activity }: { code: string; search: boolean; activity: boolean }) {
   const [session, setSession] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [full, setFull] = useState(false);
@@ -72,8 +72,20 @@ export default function RoomPage({ code, search }: { code: string; search: boole
     const mesh = new Mesh(room, ice, loadIce);
     const next: Session = { room, mesh, warn: "" };
     live.current = next;
+    let reported = false;
     room.subscribe(() => {
-      if (!room.full || live.current !== next) return;
+      if (live.current !== next) return;
+      if (!room.full) {
+        if (activity && !reported && room.status === "open" && room.synced) {
+          reported = true;
+          const { uid, peerId } = room.me;
+          void fetch("/api/activity", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code, uid, peerId, name }), keepalive: true,
+          }).catch(() => {});
+        }
+        return;
+      }
       mesh.close();
       live.current = null;
       setSession(null);
@@ -95,7 +107,7 @@ export default function RoomPage({ code, search }: { code: string; search: boole
     if (live.current === next) setSession(next);
   };
 
-  return session ? <Live {...session} search={search} /> : <Join code={code} busy={busy} full={full} onJoin={join} />;
+  return session ? <Live {...session} search={search} /> : <Join code={code} activity={activity} busy={busy} full={full} onJoin={join} />;
 }
 
 function useRoom(room: Room) {

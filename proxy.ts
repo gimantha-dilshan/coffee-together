@@ -2,8 +2,7 @@ import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { hasClerk } from "./lib/config";
 
-// Nothing is blocked here: guests can use every page. This only lets
-// auth() work inside /api/rooms.
+// Routes check auth() themselves for saved rooms and the owner dashboard.
 export default hasClerk ? clerkMiddleware() : () => NextResponse.next();
 
 export const config = {

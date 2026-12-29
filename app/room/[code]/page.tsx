@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import RoomPage from "@/components/RoomPage";
+import { activityEnabled } from "@/lib/activity";
 import { isRoomCode } from "@/lib/code";
 import { shareCard } from "@/lib/share-card";
 import "../../room.css";
@@ -16,5 +17,5 @@ export const metadata: Metadata = {
 export default async function Page({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   if (!isRoomCode(code)) notFound();
-  return <RoomPage code={code} search={Boolean(process.env.YOUTUBE_API_KEY)} />;
+  return <RoomPage code={code} search={Boolean(process.env.YOUTUBE_API_KEY)} activity={activityEnabled()} />;
 }

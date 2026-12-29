@@ -1,0 +1,14 @@
+.dashboard { width: min(58rem, 92%); margin: auto; padding: 2rem 0 4rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.dashboard :is(header, nav, dl) { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.dashboard h1 { margin: 3rem 0 1.5rem; font-size: clamp(2rem, 6vw, 3.5rem); }
+.dashboard dl { margin: 0; border-block: 1px solid var(--line); padding: 1rem 0; }
+.dashboard dd { margin: 0; font-size: clamp(2rem, 5vw, 3rem); font-weight: 630; color: var(--lamp); }
+.dashboard p { margin: 1rem 0; max-width: 70ch; }
+.dashboard h2 { margin-top: 2.5rem; }
+.dashboard article { display: grid; grid-template-columns: 17rem 1fr; gap: 1rem; padding: 1.25rem; background: var(--paper); color: var(--ink); border-bottom: 1px solid var(--paper-line); }
+.dashboard h3 { margin: 0; }
+.dashboard small { color: var(--ink-soft); }
+.dashboard ul { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 0; padding: 0; list-style: none; }
+.dashboard li { background: var(--paper-2); padding: .15rem .55rem; overflow-wrap: anywhere; }
+.dashboard nav { margin-top: 1.5rem; }
+@media (max-width: 40rem) { .dashboard article { grid-template-columns: minmax(0, 1fr); } }
